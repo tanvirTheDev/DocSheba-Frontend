@@ -1,0 +1,33 @@
+/* Base resets — MUI's CssBaseline handles most of it. We only add overrides
+   that depend on app-wide concerns (scrollbar styling, print, focus). */
+
+html,
+body,
+#root {
+    height: 100%;
+}
+
+#root {
+    isolation: isolate;
+}
+
+/* Better focus visibility everywhere — falls back when JS-driven focus rings
+   are missing. */
+:focus-visible {
+    outline: 2px solid var(--mui-palette-primary-main);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* Print: hide app chrome by default; pages opt back in via a `print-page` class. */
+@media print {
+    body {
+        background: white !important;
+    }
+    .no-print,
+    header[role="banner"],
+    nav,
+    .MuiAppBar-root {
+        display: none !important;
+    }
+}

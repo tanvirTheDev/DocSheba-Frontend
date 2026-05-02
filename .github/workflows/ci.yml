@@ -1,0 +1,53 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    quality:
+        name: Lint, Typecheck, Test, Build
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Use Node.js 20
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+                  cache-dependency-path: DocSheba-frontend/package-lock.json
+
+            - name: Install
+              working-directory: DocSheba-frontend
+              run: npm ci
+
+            - name: Lint
+              working-directory: DocSheba-frontend
+              run: npm run lint
+
+            - name: Format check
+              working-directory: DocSheba-frontend
+              run: npm run format:check
+
+            - name: Typecheck
+              working-directory: DocSheba-frontend
+              run: npm run typecheck
+
+            - name: Test
+              working-directory: DocSheba-frontend
+              run: npm test -- --watchAll=false --ci
+
+            - name: Build
+              working-directory: DocSheba-frontend
+              run: npm run build
+              env:
+                  VITE_API_URL: http://localhost:3000
