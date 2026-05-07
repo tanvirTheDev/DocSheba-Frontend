@@ -2,8 +2,10 @@
 module.exports = {
     preset: "ts-jest",
     testEnvironment: "jsdom",
-    setupFilesAfterEach: ["<rootDir>/src/test/setup.ts"],
+    setupFilesAfterEnv: ["<rootDir>/src/test/setup.ts"],
     moduleNameMapper: {
+        // Stub out Vite-only env module so api/client.ts can be imported in Jest
+        "^@/lib/env$": "<rootDir>/src/test/mocks/env.ts",
         "^@/(.*)$": "<rootDir>/src/$1",
         "\\.(css|less|scss|sass)$": "<rootDir>/src/test/styleMock.cjs",
     },
@@ -19,6 +21,7 @@ module.exports = {
                     moduleResolution: "node",
                     paths: { "@/*": ["src/*"] },
                     baseUrl: ".",
+                    strict: false,
                 },
             },
         ],

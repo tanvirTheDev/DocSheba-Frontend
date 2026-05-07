@@ -19,15 +19,62 @@ body,
     border-radius: 4px;
 }
 
-/* Print: hide app chrome by default; pages opt back in via a `print-page` class. */
+/* ─── Print stylesheet ──────────────────────────────────────────────────────── */
+
 @media print {
+    /* Reset page background */
     body {
         background: white !important;
+        font-size: 11pt;
+        color: #000 !important;
     }
+
+    /* Hide app chrome */
     .no-print,
     header[role="banner"],
     nav,
-    .MuiAppBar-root {
+    aside,
+    .MuiAppBar-root,
+    .MuiDrawer-root,
+    .MuiSnackbar-root,
+    [data-testid="sidebar"] {
         display: none !important;
+    }
+
+    /* Full-width main content when sidebar is hidden */
+    main,
+    [role="main"] {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Prescription A4 page */
+    .print-page {
+        page-break-before: always;
+        page-break-inside: avoid;
+    }
+
+    .print-section {
+        page-break-inside: avoid;
+    }
+
+    /* A4 page dimensions when printing a prescription */
+    @page {
+        size: A4 portrait;
+        margin: 15mm 12mm;
+    }
+
+    /* Avoid breaking rows in tables */
+    tr,
+    td,
+    th {
+        page-break-inside: avoid;
+    }
+
+    /* Show links inline */
+    a[href]::after {
+        content: none;
     }
 }

@@ -1,11 +1,8 @@
-import axios, {
-    AxiosError,
-    type AxiosRequestConfig,
-    type InternalAxiosRequestConfig,
-} from "axios";
+/* eslint-disable @typescript-eslint/consistent-type-imports */
+import { getAccessToken, useAuthStore } from "@/auth/store";
 import { apiBaseUrl } from "@/lib/env";
 import { ApiError, type ApiFailure } from "@/types/api";
-import { getAccessToken, useAuthStore } from "@/auth/store";
+import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
 
 /**
  * Single axios instance for the whole app. All endpoint clients import from here.
@@ -50,11 +47,7 @@ async function refreshAccessToken(): Promise<string | null> {
             const res = await axios.post<{
                 success: boolean;
                 data: { accessToken: string; refreshToken?: string };
-            }>(
-                `${apiBaseUrl}/auth/refresh`,
-                { refreshToken },
-                { withCredentials: true },
-            );
+            }>(`${apiBaseUrl}/auth/refresh`, { refreshToken }, { withCredentials: true });
             const accessToken = res.data?.data?.accessToken ?? null;
             const newRefresh = res.data?.data?.refreshToken;
             if (accessToken) {
@@ -78,9 +71,7 @@ async function refreshAccessToken(): Promise<string | null> {
 api.interceptors.response.use(
     (response) => response,
     async (error: AxiosError<ApiFailure>) => {
-        const original = error.config as
-            | (AxiosRequestConfig & { _retry?: boolean })
-            | undefined;
+        const original = error.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
 
         // ── 401: try refresh + retry once ────────────────────────────────────
         if (error.response?.status === 401 && original && !original._retry) {
@@ -104,9 +95,7 @@ api.interceptors.response.use(
                 : null) ??
             error.message ??
             "Network error";
-        return Promise.reject(
-            new ApiError(message, status, payload?.errors),
-        );
+        return Promise.reject(new ApiError(message, status, payload?.errors));
     },
 );
 

@@ -1,6 +1,8 @@
 /**
- * Mirrors `enum Role` in the Prisma schema. Keep in sync if backend evolves.
+ * Mirrors `enum Role` + `enum AccountStatus` in the Prisma schema.
+ * Also matches the shape returned by GET /auth/me.
  * Source: ../DocSheba-backend/prisma/schema.prisma
+ *         ../DocSheba-backend/src/modules/auth/service.ts (getMeService)
  */
 
 export const ROLES = [
@@ -22,6 +24,7 @@ export const ACCOUNT_STATUSES = [
 
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
+/** Shape returned by GET /auth/me and embedded in login response */
 export interface AuthUser {
     id: string;
     name: string;
@@ -31,4 +34,5 @@ export interface AuthUser {
     verified: boolean;
     status: AccountStatus;
     assistantId: string | null;
+    createdAt?: string; // ISO string — present in /me, optional elsewhere
 }

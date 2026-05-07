@@ -15,19 +15,21 @@ import { authApi } from "@/api/auth";
 import { loginSchema, type LoginInput } from "../schemas";
 import { useAuthStore } from "@/auth/store";
 import { homePathFor } from "@/auth/roles";
-import { ApiError } from "@/types/api";
+import { useApiError } from "@/hooks/useApiError";
 import { Sentry } from "@/app/sentry";
+import { ApiError } from "@/types/api";
 
 export default function LoginPage() {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const setSession = useAuthStore((s) => s.setSession);
     const { enqueueSnackbar } = useSnackbar();
+    const { extract } = useApiError();
 
     const {
         register,
         handleSubmit,
-        formState: { errors, isSubmitting },
+        formState: { errors },
         setError,
     } = useForm<LoginInput>({
         resolver: zodResolver(loginSchema),
@@ -43,19 +45,22 @@ export default function LoginPage() {
                 user: res.user,
             });
             Sentry.setUser({ id: res.user.id, role: res.user.role });
-            enqueueSnackbar(`Welcome back, ${res.user.name.split(" ")[0]}`, {
+            enqueueSnackbar(`Welcome back, ${res.user.name.split(" ")[0]}!`, {
                 variant: "success",
             });
             const next = params.get("next");
-            navigate(next ? decodeURIComponent(next) : homePathFor(res.user.role), {
-                replace: true,
-            });
+            navigate(
+                next ? decodeURIComponent(next) : homePathFor(res.user.role),
+                { replace: true },
+            );
         },
-        onError: (err: ApiError) => {
-            if (err.status === 401) {
-                setError("password", { message: "Email or password is incorrect" });
+        onError: (err: unknown) => {
+            const { message, status } = extract(err);
+            // 401 → set inline field error; anything else → snackbar
+            if (err instanceof ApiError && status === 401) {
+                setError("password", { message });
             } else {
-                enqueueSnackbar(err.message || "Sign-in failed", { variant: "error" });
+                enqueueSnackbar(message, { variant: "error" });
             }
         },
     });
@@ -67,15 +72,24 @@ export default function LoginPage() {
                     Welcome back
                 </Typography>
                 <Typography color="text.secondary">
-                    Sign in to manage appointments, prescriptions and your clinic.
+                    Sign in to your DocSheba account.
                 </Typography>
             </Stack>
 
-            {mutation.isError && mutation.error.status >= 500 ? (
-                <Alert severity="error" variant="outlined">
-                    Something went wrong on our end — please try again.
-                </Alert>
-            ) : null}
+            {/* Surface account-level blocking errors as a banner */}
+            {mutation.isError && (() => {
+                const { message, status } = extract(mutation.error);
+                const isAccountBlock =
+                    status !== 401 &&
+                    (message.includes("suspended") ||
+                        message.includes("inactive") ||
+                        message.includes("verify"));
+                return isAccountBlock ? (
+                    <Alert severity="warning" variant="outlined">
+                        {message}
+                    </Alert>
+                ) : null;
+            })()}
 
             <TextField
                 label="Email"
@@ -96,7 +110,7 @@ export default function LoginPage() {
             />
 
             <Stack direction="row" justifyContent="flex-end">
-                <Link component={RouterLink} to="/forgot-password" underline="hover">
+                <Link component={RouterLink} to="/forgot-password" underline="hover" variant="body2">
                     Forgot password?
                 </Link>
             </Stack>
@@ -105,7 +119,7 @@ export default function LoginPage() {
                 type="submit"
                 variant="contained"
                 size="large"
-                disabled={isSubmitting || mutation.isPending}
+                disabled={mutation.isPending}
                 sx={{ minHeight: 48 }}
             >
                 {mutation.isPending ? "Signing in…" : "Sign in"}

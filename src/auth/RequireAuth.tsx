@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { type ReactNode } from "react";
 import { useAuthStore } from "./store";
 import { hasRole, homePathFor } from "./roles";
@@ -7,7 +7,11 @@ import type { Role } from "@/types/role";
 interface Props {
     /** Restrict access to a subset of roles. Omit to allow any authenticated user. */
     roles?: readonly Role[];
-    children: ReactNode;
+    /**
+     * When used as a wrapper component, pass children.
+     * When used as a React Router layout route element (no children), renders <Outlet />.
+     */
+    children?: ReactNode;
 }
 
 export default function RequireAuth({ roles, children }: Props) {
@@ -27,5 +31,5 @@ export default function RequireAuth({ roles, children }: Props) {
         return <Navigate to={homePathFor(user?.role)} replace />;
     }
 
-    return <>{children}</>;
+    return <>{children ?? <Outlet />}</>;
 }
