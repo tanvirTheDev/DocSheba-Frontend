@@ -378,8 +378,7 @@ export interface Prescription {
             id: string;
             name: string;
             doctorProfile: {
-                // Note: backend services.ts selects `specialty` (old field name)
-                specialty: string | null;
+                specialties: string[];
                 qualifications: string | null;
                 licenseNo: string | null;
                 signatureImageUrl: string | null;
