@@ -27,7 +27,9 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PhoneIcon from "@mui/icons-material/Phone";
 import VideoCallIcon from "@mui/icons-material/VideoCall";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { useSnackbar } from "notistack";
+import { useCreatePrescription } from "@/features/prescription/hooks/usePrescription";
 
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
@@ -83,6 +85,7 @@ export default function DoctorAppointmentDetailPage() {
     const startCallMutation = useStartCall(id ?? "");
     const endCallMutation = useEndCall(id ?? "");
     const cancelMutation = useCancelAppointment();
+    const createPrescription = useCreatePrescription();
 
     const [complaint, setComplaint] = useState("");
     const [notes, setNotes] = useState("");
@@ -179,6 +182,15 @@ export default function DoctorAppointmentDetailPage() {
             await cancelMutation.mutateAsync(appt.id);
             enqueueSnackbar("Appointment cancelled.", { variant: "success" });
             navigate("/dashboard/appointments");
+        } catch (err) {
+            notify(err);
+        }
+    };
+
+    const handleWritePrescription = async () => {
+        try {
+            const px = await createPrescription.mutateAsync({ appointmentId: appt.id });
+            navigate(`/dashboard/prescriptions/${px.id}`);
         } catch (err) {
             notify(err);
         }
@@ -297,6 +309,19 @@ export default function DoctorAppointmentDetailPage() {
                                 onClick={() => setCancelOpen(true)}
                             >
                                 Cancel
+                            </Button>
+                        )}
+
+                        {/* Write / Open prescription — visible for IN_PROGRESS and COMPLETED */}
+                        {(appt.status === "IN_PROGRESS" || appt.status === "COMPLETED") && (
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                startIcon={<DescriptionIcon />}
+                                loading={createPrescription.isPending}
+                                onClick={handleWritePrescription}
+                            >
+                                Write Prescription
                             </Button>
                         )}
                     </Stack>

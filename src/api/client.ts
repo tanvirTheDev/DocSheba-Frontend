@@ -57,8 +57,13 @@ async function refreshAccessToken(): Promise<string | null> {
                 }));
             }
             return accessToken;
-        } catch {
-            useAuthStore.getState().clear();
+        } catch (err) {
+            // Only clear session when refresh token is genuinely rejected (401/403).
+            // Network errors or server errors (5xx) should NOT log the user out.
+            const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+            if (status === 401 || status === 403) {
+                useAuthStore.getState().clear();
+            }
             return null;
         } finally {
             refreshInFlight = null;

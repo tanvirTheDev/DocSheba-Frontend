@@ -33,6 +33,9 @@ export type PaymentMethod = (typeof PaymentMethod)[number];
 export const PrescriptionStatus = ["DRAFT", "FINALIZED", "PRINTED"] as const;
 export type PrescriptionStatus = (typeof PrescriptionStatus)[number];
 
+export const DurationUnit = ["DAYS", "WEEKS", "MONTHS", "YEARS"] as const;
+export type DurationUnit = (typeof DurationUnit)[number];
+
 export const SubscriptionStatus = [
     "ACTIVE",
     "EXPIRED",

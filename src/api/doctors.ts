@@ -18,11 +18,25 @@ import type { ServiceType } from "@/types/enums";
 // ─── Payload types ────────────────────────────────────────────────────────────
 
 export interface UpsertDoctorProfilePayload {
-    specialty?: string;
+    // Media
+    coverImageUrl?: string;
+    profileImageUrl?: string;
+    signatureImageUrl?: string;
+    // Basic info
+    bio?: string;
+    specialties?: string[];
+    experienceYears?: number;
+    // Credentials
     qualifications?: string;
     licenseNo?: string;
+    // Clinic
     clinicName?: string;
     clinicAddress?: string;
+    clinicPhone?: string;
+    clinicWebsite?: string;
+    // Fees
+    followUpFee?: number;
+    // Availability
     isAvailable?: boolean;
 }
 
@@ -45,6 +59,10 @@ export interface UpdateDoctorServicePayload {
 
 export const doctorsApi = {
     // ── Profile ────────────────────────────────────────────────────────────────
+
+    /** GET /doctors/doctor/profile  — authenticated DOCTOR (own full profile) */
+    getMyProfile: () =>
+        unwrap<DoctorProfile>(api.get("/doctors/doctor/profile")),
 
     /** GET /doctors/doctors/:userId/profile  — public */
     getProfile: (userId: string) =>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useAuthStore } from "@/auth/store";
 import { authApi } from "@/api/auth";
+import { ApiError } from "@/types/api";
 import { Sentry } from "./sentry";
 import PageLoader from "@/components/PageLoader";
 
@@ -37,7 +38,16 @@ export default function SessionBootstrap({ children }: Props) {
                 setUser(user);
                 Sentry.setUser({ id: user.id, role: user.role });
             })
-            .catch(() => clear())
+            .catch((err: unknown) => {
+                // Only wipe the session when the server explicitly rejects auth
+                // (401 after refresh also failed, or 403). Network errors and
+                // 5xx should leave the stored tokens intact so the user can
+                // retry without being forced back to login.
+                const status = err instanceof ApiError ? err.status : 0;
+                if (status === 401 || status === 403) {
+                    clear();
+                }
+            })
             .finally(() => setBootstrapped(true));
     }, [refreshToken, setUser, setBootstrapped, clear]);
 

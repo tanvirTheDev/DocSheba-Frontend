@@ -92,11 +92,15 @@ describe("doctorProfileSchema", () => {
 
     it("accepts a full valid profile", () => {
         const r = doctorProfileSchema.safeParse({
-            specialty: "Cardiology",
+            specialties: ["Cardiology", "Internal Medicine"],
+            bio: "Experienced cardiologist with 10 years of practice.",
+            experienceYears: 10,
             qualifications: "MBBS, MD",
             licenseNo: "BD-12345",
             clinicName: "Heart Care",
             clinicAddress: "123 Dhaka Road, Bangladesh",
+            clinicPhone: "01812345678",
+            followUpFee: 500,
             isAvailable: true,
         });
         expect(r.success).toBe(true);
@@ -104,12 +108,18 @@ describe("doctorProfileSchema", () => {
 
     it("accepts empty string fields (treats as omitted)", () => {
         expect(
-            doctorProfileSchema.safeParse({ specialty: "", clinicName: "" }).success,
+            doctorProfileSchema.safeParse({ qualifications: "", clinicName: "" }).success,
         ).toBe(true);
     });
 
-    it("rejects specialty shorter than 2 chars (non-empty)", () => {
-        const r = doctorProfileSchema.safeParse({ specialty: "X" });
+    it("accepts empty specialties array", () => {
+        expect(
+            doctorProfileSchema.safeParse({ specialties: [] }).success,
+        ).toBe(true);
+    });
+
+    it("rejects bio shorter than 10 chars (non-empty)", () => {
+        const r = doctorProfileSchema.safeParse({ bio: "Too short" });
         expect(r.success).toBe(false);
     });
 

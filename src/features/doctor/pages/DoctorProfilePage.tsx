@@ -1,7 +1,9 @@
 /**
  * DoctorProfilePage — view + edit the doctor's professional profile.
- * Fields: specialty, qualifications, licenseNo, clinicName, clinicAddress, isAvailable.
- * Signature image upload is deferred to Phase 6 (requires multipart/form-data).
+ * Uses GET /doctor/profile (authenticated) so we get the full record.
+ * Fields: bio, specialties, experienceYears, qualifications, licenseNo,
+ *         clinicName, clinicAddress, clinicPhone, clinicWebsite,
+ *         followUpFee, isAvailable.
  */
 
 import { useEffect } from "react";
@@ -9,13 +11,17 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
     Alert,
+    Autocomplete,
     Box,
     Button,
+    Chip,
     Grid,
+    InputAdornment,
     Skeleton,
     Stack,
     Switch,
     FormControlLabel,
+    TextField,
     Typography,
 } from "@mui/material";
 import SaveIcon from "@mui/icons-material/Save";
@@ -26,7 +32,7 @@ import SectionCard from "@/components/SectionCard";
 import { FormTextField } from "@/components/form";
 import { doctorProfileSchema, type DoctorProfileInput } from "@/features/doctor/schemas";
 import {
-    useDoctorProfile,
+    useMyDoctorProfile,
     useUpdateDoctorProfile,
 } from "@/features/doctor/hooks/useDoctorProfile";
 import { useApiError } from "@/hooks/useApiError";
@@ -37,8 +43,8 @@ export default function DoctorProfilePage() {
     const { enqueueSnackbar } = useSnackbar();
     const { notify } = useApiError();
 
-    const { data: profile, isLoading, isError } = useDoctorProfile(user?.id);
-    const updateMutation = useUpdateDoctorProfile(user?.id ?? "");
+    const { data: profile, isLoading, isError } = useMyDoctorProfile();
+    const updateMutation = useUpdateDoctorProfile();
 
     const {
         control,
@@ -47,26 +53,47 @@ export default function DoctorProfilePage() {
         formState: { isDirty, isSubmitting },
     } = useForm<DoctorProfileInput>({
         resolver: zodResolver(doctorProfileSchema),
-        defaultValues: { isAvailable: true },
+        defaultValues: {
+            bio: "",
+            specialties: [],
+            experienceYears: "" as unknown as number,
+            qualifications: "",
+            licenseNo: "",
+            clinicName: "",
+            clinicAddress: "",
+            clinicPhone: "",
+            clinicWebsite: "",
+            followUpFee: "" as unknown as number,
+            isAvailable: true,
+        },
     });
 
     useEffect(() => {
         if (profile) {
             reset({
-                specialty: profile.specialty ?? "",
+                bio: profile.bio ?? "",
+                specialties: profile.specialties ?? [],
+                experienceYears: profile.experienceYears ?? ("" as unknown as number),
                 qualifications: profile.qualifications ?? "",
                 licenseNo: profile.licenseNo ?? "",
                 clinicName: profile.clinicName ?? "",
                 clinicAddress: profile.clinicAddress ?? "",
+                clinicPhone: profile.clinicPhone ?? "",
+                clinicWebsite: profile.clinicWebsite ?? "",
+                followUpFee: profile.followUpFee ?? ("" as unknown as number),
                 isAvailable: profile.isAvailable,
             });
         }
     }, [profile, reset]);
 
     const onSubmit = async (data: DoctorProfileInput) => {
-        // Strip empty strings — backend min(2) would reject them
+        // Strip empty strings and empty arrays — omit from payload
         const payload = Object.fromEntries(
-            Object.entries(data).filter(([, v]) => v !== "" && v !== undefined),
+            Object.entries(data).filter(([, v]) => {
+                if (v === "" || v === undefined) return false;
+                if (Array.isArray(v) && v.length === 0) return false;
+                return true;
+            }),
         ) as DoctorProfileInput;
 
         try {
@@ -137,103 +164,228 @@ export default function DoctorProfilePage() {
                                 </Typography>
                             </Grid>
                         )}
+                        {profile?.isBmdcVerified && (
+                            <Grid item xs={12} sm={6}>
+                                <Chip
+                                    label="BMDC Verified"
+                                    size="small"
+                                    color="success"
+                                    variant="outlined"
+                                />
+                            </Grid>
+                        )}
                     </Grid>
                 )}
             </SectionCard>
 
             {/* Editable professional info */}
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <SectionCard
-                    title="Professional Details"
-                    actions={
-                        <Button
-                            type="submit"
-                            variant="contained"
-                            size="small"
-                            startIcon={<SaveIcon />}
-                            loading={isSubmitting || updateMutation.isPending}
-                            disabled={
-                                !isDirty || isSubmitting || updateMutation.isPending
-                            }
-                        >
-                            Save changes
-                        </Button>
-                    }
-                >
-                    <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6}>
-                            <FormTextField
-                                name="specialty"
-                                label="Specialty"
-                                control={control}
+                <Stack spacing={2}>
+                    {/* ── Professional Details ─────────────────────────────── */}
+                    <SectionCard
+                        title="Professional Details"
+                        actions={
+                            <Button
+                                type="submit"
+                                variant="contained"
                                 size="small"
-                                placeholder="e.g. Cardiology"
-                            />
+                                startIcon={<SaveIcon />}
+                                loading={isSubmitting || updateMutation.isPending}
+                                disabled={
+                                    !isDirty || isSubmitting || updateMutation.isPending
+                                }
+                            >
+                                Save changes
+                            </Button>
+                        }
+                    >
+                        <Grid container spacing={2}>
+                            {/* Specialties — multi-value chip input */}
+                            <Grid item xs={12}>
+                                <Controller
+                                    name="specialties"
+                                    control={control}
+                                    render={({ field, fieldState }) => (
+                                        <Autocomplete
+                                            multiple
+                                            freeSolo
+                                            options={[]}
+                                            value={field.value ?? []}
+                                            onChange={(_, newValue) =>
+                                                field.onChange(newValue)
+                                            }
+                                            renderTags={(value, getTagProps) =>
+                                                value.map((option, index) => {
+                                                    const { key, ...tagProps } = getTagProps({ index });
+                                                    return (
+                                                        <Chip
+                                                            key={key}
+                                                            label={option}
+                                                            size="small"
+                                                            {...tagProps}
+                                                        />
+                                                    );
+                                                })
+                                            }
+                                            renderInput={(params) => (
+                                                <TextField
+                                                    {...params}
+                                                    label="Specialties"
+                                                    size="small"
+                                                    placeholder={
+                                                        (field.value?.length ?? 0) === 0
+                                                            ? "Type and press Enter…"
+                                                            : ""
+                                                    }
+                                                    error={Boolean(fieldState.error)}
+                                                    helperText={
+                                                        fieldState.error?.message ??
+                                                        "Type a specialty and press Enter to add"
+                                                    }
+                                                />
+                                            )}
+                                        />
+                                    )}
+                                />
+                            </Grid>
+
+                            <Grid item xs={12} sm={6}>
+                                <FormTextField
+                                    name="experienceYears"
+                                    label="Years of experience"
+                                    control={control}
+                                    type="number"
+                                    size="small"
+                                    slotProps={{ htmlInput: { min: 0, max: 80, step: 1 } }}
+                                />
+                            </Grid>
+
+                            <Grid item xs={12} sm={6}>
+                                <FormTextField
+                                    name="licenseNo"
+                                    label="License number"
+                                    control={control}
+                                    size="small"
+                                />
+                            </Grid>
+
+                            <Grid item xs={12}>
+                                <FormTextField
+                                    name="bio"
+                                    label="Bio"
+                                    control={control}
+                                    size="small"
+                                    multiline
+                                    rows={3}
+                                    placeholder="Brief professional introduction…"
+                                />
+                            </Grid>
+
+                            <Grid item xs={12}>
+                                <FormTextField
+                                    name="qualifications"
+                                    label="Qualifications"
+                                    control={control}
+                                    size="small"
+                                    multiline
+                                    rows={2}
+                                    placeholder="MBBS, MD (Cardiology)…"
+                                />
+                            </Grid>
                         </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <FormTextField
-                                name="licenseNo"
-                                label="License number"
-                                control={control}
-                                size="small"
-                            />
+                    </SectionCard>
+
+                    {/* ── Clinic Info ──────────────────────────────────────── */}
+                    <SectionCard title="Clinic Information">
+                        <Grid container spacing={2}>
+                            <Grid item xs={12} sm={6}>
+                                <FormTextField
+                                    name="clinicName"
+                                    label="Clinic name"
+                                    control={control}
+                                    size="small"
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6}>
+                                <FormTextField
+                                    name="clinicPhone"
+                                    label="Clinic phone"
+                                    control={control}
+                                    size="small"
+                                    placeholder="01XXXXXXXXX"
+                                />
+                            </Grid>
+                            <Grid item xs={12}>
+                                <FormTextField
+                                    name="clinicAddress"
+                                    label="Clinic address"
+                                    control={control}
+                                    size="small"
+                                    multiline
+                                    rows={2}
+                                />
+                            </Grid>
+                            <Grid item xs={12}>
+                                <FormTextField
+                                    name="clinicWebsite"
+                                    label="Clinic website"
+                                    control={control}
+                                    size="small"
+                                    placeholder="https://example.com"
+                                />
+                            </Grid>
                         </Grid>
-                        <Grid item xs={12}>
-                            <FormTextField
-                                name="qualifications"
-                                label="Qualifications"
-                                control={control}
-                                size="small"
-                                multiline
-                                rows={2}
-                                placeholder="MBBS, MD (Cardiology)…"
-                            />
+                    </SectionCard>
+
+                    {/* ── Fees & Availability ──────────────────────────────── */}
+                    <SectionCard title="Fees & Availability">
+                        <Grid container spacing={2} alignItems="center">
+                            <Grid item xs={12} sm={6}>
+                                <FormTextField
+                                    name="followUpFee"
+                                    label="Follow-up fee"
+                                    control={control}
+                                    type="number"
+                                    size="small"
+                                    slotProps={{
+                                        htmlInput: { min: 0, step: 1 },
+                                        input: {
+                                            startAdornment: (
+                                                <InputAdornment position="start">
+                                                    ৳
+                                                </InputAdornment>
+                                            ),
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6}>
+                                <Controller
+                                    name="isAvailable"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <FormControlLabel
+                                            control={
+                                                <Switch
+                                                    checked={field.value ?? false}
+                                                    onChange={(e) =>
+                                                        field.onChange(e.target.checked)
+                                                    }
+                                                    color="success"
+                                                />
+                                            }
+                                            label={
+                                                field.value
+                                                    ? "Available for appointments"
+                                                    : "Not available"
+                                            }
+                                        />
+                                    )}
+                                />
+                            </Grid>
                         </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <FormTextField
-                                name="clinicName"
-                                label="Clinic name"
-                                control={control}
-                                size="small"
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <Controller
-                                name="isAvailable"
-                                control={control}
-                                render={({ field }) => (
-                                    <FormControlLabel
-                                        control={
-                                            <Switch
-                                                checked={field.value ?? false}
-                                                onChange={(e) =>
-                                                    field.onChange(e.target.checked)
-                                                }
-                                                color="success"
-                                            />
-                                        }
-                                        label={
-                                            field.value
-                                                ? "Available for appointments"
-                                                : "Not available"
-                                        }
-                                        sx={{ mt: 1 }}
-                                    />
-                                )}
-                            />
-                        </Grid>
-                        <Grid item xs={12}>
-                            <FormTextField
-                                name="clinicAddress"
-                                label="Clinic address"
-                                control={control}
-                                size="small"
-                                multiline
-                                rows={2}
-                            />
-                        </Grid>
-                    </Grid>
-                </SectionCard>
+                    </SectionCard>
+                </Stack>
             </form>
         </Box>
     );

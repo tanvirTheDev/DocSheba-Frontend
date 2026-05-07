@@ -151,9 +151,9 @@ export default function AppointmentDetailPage() {
                         <Typography variant="subtitle2" fontWeight={700}>
                             Dr. {appt.doctor.name}
                         </Typography>
-                        {appt.doctor.doctorProfile?.specialty && (
+                        {(appt.doctor.doctorProfile?.specialties?.length ?? 0) > 0 && (
                             <Typography variant="body2" color="text.secondary">
-                                {appt.doctor.doctorProfile.specialty}
+                                {appt.doctor.doctorProfile!.specialties.join(", ")}
                             </Typography>
                         )}
                         {appt.doctor.doctorProfile?.clinicName && (

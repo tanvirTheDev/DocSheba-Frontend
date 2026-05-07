@@ -9,13 +9,26 @@ import { ServiceType } from "@/types/enums";
 // ─── Doctor Profile ───────────────────────────────────────────────────────────
 
 export const doctorProfileSchema = z.object({
-    specialty: z
+    // Basic info
+    bio: z
         .string()
         .trim()
-        .min(2, "At least 2 characters")
-        .max(100)
+        .min(10, "At least 10 characters")
+        .max(1000)
         .optional()
         .or(z.literal("")),
+    specialties: z
+        .array(z.string().trim().min(1).max(100))
+        .max(20, "Maximum 20 specialties")
+        .optional(),
+    experienceYears: z.coerce
+        .number({ invalid_type_error: "Enter a number" })
+        .int("Must be a whole number")
+        .min(0)
+        .max(80)
+        .optional()
+        .or(z.literal("" as unknown as number)),
+    // Credentials
     qualifications: z
         .string()
         .trim()
@@ -27,23 +40,43 @@ export const doctorProfileSchema = z.object({
         .string()
         .trim()
         .min(2, "At least 2 characters")
-        .max(50)
+        .max(100)
         .optional()
         .or(z.literal("")),
+    // Clinic
     clinicName: z
         .string()
         .trim()
-        .min(2, "At least 2 characters")
+        .min(1, "At least 1 character")
         .max(200)
         .optional()
         .or(z.literal("")),
     clinicAddress: z
         .string()
         .trim()
-        .min(5, "At least 5 characters")
+        .min(1, "At least 1 character")
         .max(500)
         .optional()
         .or(z.literal("")),
+    clinicPhone: z
+        .string()
+        .trim()
+        .regex(/^(?:\+8801|01)[3-9]\d{8}$/, "Invalid BD phone number")
+        .optional()
+        .or(z.literal("")),
+    clinicWebsite: z
+        .string()
+        .trim()
+        .url("Invalid URL")
+        .optional()
+        .or(z.literal("")),
+    // Fees
+    followUpFee: z.coerce
+        .number({ invalid_type_error: "Enter a number" })
+        .nonnegative("Cannot be negative")
+        .optional()
+        .or(z.literal("" as unknown as number)),
+    // Availability
     isAvailable: z.boolean().optional(),
 });
 

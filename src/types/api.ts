@@ -39,6 +39,7 @@ import type {
     PaymentMethod,
     ServiceType,
     PrescriptionStatus,
+    DurationUnit,
 } from "@/types/enums";
 import type { Role } from "@/types/role";
 
@@ -70,12 +71,26 @@ export interface UserSnippetWithRole extends UserSnippet {
 export interface DoctorProfile {
     id: string;
     userId: string;
-    specialty: string | null;
+    // Media
+    coverImageUrl: string | null;
+    profileImageUrl: string | null;
+    signatureImageUrl: string | null;
+    // Basic info
+    bio: string | null;
+    specialties: string[];
+    experienceYears: number | null;
+    // Credentials
     qualifications: string | null;
     licenseNo: string | null;
-    signatureImageUrl: string | null;
+    isBmdcVerified: boolean;
+    // Clinic
     clinicName: string | null;
     clinicAddress: string | null;
+    clinicPhone: string | null;
+    clinicWebsite: string | null;
+    // Fees
+    followUpFee: number | null;
+    // Availability
     isAvailable: boolean;
     createdAt: string;
     updatedAt: string;
@@ -146,7 +161,7 @@ export interface Appointment {
     doctor: {
         id: string;
         name: string;
-        doctorProfile: { specialty: string | null; clinicName: string | null } | null;
+        doctorProfile: { specialties: string[]; clinicName: string | null } | null;
     };
     bookedBy: { id: string; name: string; role: Role };
     service: { id: string; serviceType: ServiceType; fee: number; duration: number } | null;
@@ -191,4 +206,198 @@ export interface PrescriptionSummary {
         doctor: { id: string; name: string };
         chiefComplaint: string | null;
     } | null;
+}
+
+// ── Prescription sub-section models ───────────────────────────────────────────
+
+export interface PxChiefComplaint {
+    id: string;
+    prescriptionId: string;
+    complaint: string;
+    duration: string | null;
+    durationUnit: DurationUnit | null;
+    sortOrder: number;
+}
+
+export interface PxHistory {
+    id: string;
+    prescriptionId: string;
+    htn: boolean;
+    dm: boolean;
+    copd: boolean;
+    ihd: boolean;
+    ckd: boolean;
+    cld: boolean;
+    tobaccoChewing: boolean;
+    smoking: boolean;
+    cvd: boolean;
+    asthma: boolean;
+    malignancy: boolean;
+    allergy: boolean;
+    psychiatricDisorder: boolean;
+    drugAbuse: boolean;
+    depression: boolean;
+    otherNotes: string | null;
+}
+
+export interface PxExamination {
+    id: string;
+    prescriptionId: string;
+    parameter: string;
+    value: string | null;
+    unit: string | null;
+    sortOrder: number;
+}
+
+export interface PxDiagnosis {
+    id: string;
+    prescriptionId: string;
+    diagnosisText: string;
+    sortOrder: number;
+}
+
+export interface PxInvestigation {
+    id: string;
+    prescriptionId: string;
+    investigationName: string;
+    sortOrder: number;
+}
+
+export interface DrugSearchResult {
+    id: string;
+    brandName: string;
+    genericName: string | null;
+    strength: string | null;
+    form: string | null;
+}
+
+export interface PxRxItem {
+    id: string;
+    prescriptionId: string;
+    drugId: string | null;
+    customBrand: string | null;
+    itemNo: number;
+    dose: string | null;
+    instruction: string | null;
+    duration: string | null;
+    sortOrder: number;
+    drug?: DrugSearchResult | null;
+}
+
+export interface PxAdvice {
+    id: string;
+    prescriptionId: string;
+    adviceText: string | null;
+    nextVisitDate: string | null;
+    fee: number | null;
+    visitNo: number | null;
+    doctorContact: string | null;
+    emergencyContact: string | null;
+    sortOrder: number;
+}
+
+export interface PxReportEntry {
+    id: string;
+    prescriptionId: string;
+    reportName: string;
+    reportDate: string | null;
+    resultValue: string | null;
+    unit: string | null;
+}
+
+export interface PxBmiRecord {
+    id: string;
+    prescriptionId: string;
+    weightKg: number | null;
+    heightFeet: number | null;
+    heightInches: number | null;
+    bmiValue: number | null;
+    bmiClass: string | null;
+    idealWeightKg: number | null;
+    insulin: number | null;
+    qScore: number | null;
+    wwi: number | null;
+    bild: number | null;
+}
+
+export interface PxDrugHistory {
+    id: string;
+    prescriptionId: string;
+    drugName: string;
+    details: string | null;
+    sortOrder: number;
+}
+
+export interface PxPlan {
+    id: string;
+    prescriptionId: string;
+    planText: string;
+    sortOrder: number;
+}
+
+export interface PxNote {
+    id: string;
+    prescriptionId: string;
+    noteText: string;
+    sortOrder: number;
+}
+
+// ── Full Prescription (GET /prescriptions/:id) ────────────────────────────────
+
+export interface Prescription {
+    id: string;
+    appointmentId: string;
+    doctorId: string;
+    patientId: string;
+    prescriptionDate: string;
+    status: PrescriptionStatus;
+    headerTemplate: string | null;
+    clinicalNotes: string | null;
+    createdAt: string;
+    updatedAt: string;
+    // Sub-sections (included in full response)
+    chiefComplaints: PxChiefComplaint[];
+    history: PxHistory | null;
+    examinations: PxExamination[];
+    diagnoses: PxDiagnosis[];
+    investigations: PxInvestigation[];
+    rxItems: PxRxItem[];
+    advices: PxAdvice[];
+    reportEntries: PxReportEntry[];
+    bmiRecord: PxBmiRecord | null;
+    drugHistories: PxDrugHistory[];
+    plans: PxPlan[];
+    notes: PxNote[];
+    // Appointment context (from prescriptionFullInclude)
+    appointment: {
+        id: string;
+        appointmentDate: string;
+        serviceType: ServiceType;
+        fee: number;
+        doctor: {
+            id: string;
+            name: string;
+            doctorProfile: {
+                // Note: backend services.ts selects `specialty` (old field name)
+                specialty: string | null;
+                qualifications: string | null;
+                licenseNo: string | null;
+                signatureImageUrl: string | null;
+                clinicName: string | null;
+                clinicAddress: string | null;
+            } | null;
+        };
+        patient: {
+            id: string;
+            name: string;
+            patientProfile: {
+                regNo: string | null;
+                dateOfBirth: string | null;
+                sex: string | null;
+                bloodGroup: string | null;
+                weightKg: number | null;
+                heightCm: number | null;
+            } | null;
+        };
+    };
 }

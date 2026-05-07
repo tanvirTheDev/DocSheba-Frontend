@@ -167,7 +167,7 @@ export default function PortalDashboard() {
                                                 variant="caption"
                                                 color="text.secondary"
                                             >
-                                                {appt.doctor.doctorProfile?.specialty}
+                                                {appt.doctor.doctorProfile?.specialties?.join(", ")}
                                             </Typography>
                                         </Stack>
                                     }

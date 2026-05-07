@@ -95,6 +95,8 @@ function ServiceDialog({
               }
             : {
                   serviceType: "" as DoctorServiceInput["serviceType"],
+                  fee: "" as unknown as number,
+                  duration: "" as unknown as number,
                   isActive: true,
                   description: "",
               },

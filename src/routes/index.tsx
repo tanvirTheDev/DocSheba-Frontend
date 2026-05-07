@@ -15,6 +15,17 @@ import RequireAuth from "@/auth/RequireAuth";
 import RedirectIfAuthed from "@/auth/RedirectIfAuthed";
 import PageLoader from "@/components/PageLoader";
 
+// Phase 6 — Prescription builder (lazy-loaded)
+const PrescriptionBuilderPage = lazy(() =>
+    import("@/features/prescription/pages/PrescriptionBuilderPage"),
+);
+const DoctorPrescriptionsPage = lazy(() =>
+    import("@/features/prescription/pages/DoctorPrescriptionsPage"),
+);
+const PrescriptionPrintPage = lazy(() =>
+    import("@/features/prescription/pages/PrescriptionPrintPage"),
+);
+
 // Phase 5 — Doctor dashboard (lazy-loaded)
 const DoctorDashboard = lazy(() => import("@/pages/dashboard/DoctorDashboard"));
 const DoctorProfilePage = lazy(() =>
@@ -136,6 +147,31 @@ export const router = createBrowserRouter([
                         element: (
                             <Suspense fallback={loader}>
                                 <DoctorSchedulePage />
+                            </Suspense>
+                        ),
+                    },
+                    // Phase 6 — Prescription builder
+                    {
+                        path: "/dashboard/prescriptions",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <DoctorPrescriptionsPage />
+                            </Suspense>
+                        ),
+                    },
+                    {
+                        path: "/dashboard/prescriptions/:id",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <PrescriptionBuilderPage />
+                            </Suspense>
+                        ),
+                    },
+                    {
+                        path: "/dashboard/prescriptions/:id/print",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <PrescriptionPrintPage />
                             </Suspense>
                         ),
                     },
