@@ -82,6 +82,7 @@ export interface AddRxItemPayload {
     itemNo: number;
     dose?: string | null;
     instruction?: string | null;
+    mealTime?: string | null;
     duration?: string | null;
     sortOrder?: number;
 }

@@ -158,9 +158,9 @@ function PrintContent({ px }: { px: Prescription }) {
                                         <Typography variant="body2" fontWeight={600}>
                                             {idx + 1}. {drugName(item)}
                                         </Typography>
-                                        {(item.dose || item.instruction || item.duration) && (
+                                        {(item.dose || item.instruction || item.mealTime || item.duration) && (
                                             <Typography variant="body2" color="text.secondary" sx={{ pl: 2 }}>
-                                                {[item.dose, item.instruction, item.duration].filter(Boolean).join(" · ")}
+                                                {[item.dose, item.instruction, item.mealTime, item.duration].filter(Boolean).join(" · ")}
                                             </Typography>
                                         )}
                                     </Box>

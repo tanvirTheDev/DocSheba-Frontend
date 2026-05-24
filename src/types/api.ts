@@ -40,8 +40,16 @@ import type {
     ServiceType,
     PrescriptionStatus,
     DurationUnit,
+    DrugForm,
+    PlanTier,
+    SubscriptionStatus,
+    BillingCycle,
+    PaymentStatus,
+    AuditAction,
+    ReferralAgentType,
+    CommissionType,
 } from "@/types/enums";
-import type { Role } from "@/types/role";
+import type { Role, AccountStatus } from "@/types/role";
 
 // Pagination meta returned alongside list endpoints
 export interface ApiMeta {
@@ -279,6 +287,7 @@ export interface PxRxItem {
     itemNo: number;
     dose: string | null;
     instruction: string | null;
+    mealTime: string | null;
     duration: string | null;
     sortOrder: number;
     drug?: DrugSearchResult | null;
@@ -399,4 +408,283 @@ export interface Prescription {
             } | null;
         };
     };
+}
+
+// ─── Drug catalogue (full record — admin views) ────────────────────────────────
+
+export interface Drug {
+    id: string;
+    brandName: string;
+    genericName: string | null;
+    drugClass: string | null;
+    strength: string | null;
+    form: DrugForm;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface DrugListResponse {
+    drugs: Drug[];
+    meta: ApiMeta;
+}
+
+// ─── Templates ─────────────────────────────────────────────────────────────────
+
+export interface AdviceTemplate {
+    id: string;
+    doctorId: string;
+    templateName: string;
+    adviceText: string;
+    isShared: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface TreatmentTemplate {
+    id: string;
+    doctorId: string;
+    templateName: string;
+    treatmentNotes: string;
+    isShared: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface DrugTemplateItem {
+    id: string;
+    templateId: string;
+    drugId: string | null;
+    customBrand: string | null;
+    dose: string | null;
+    instruction: string | null;
+    mealTime: string | null;
+    duration: string | null;
+    sortOrder: number;
+    drug?: DrugSearchResult | null;
+}
+
+export interface DrugTemplate {
+    id: string;
+    doctorId: string;
+    templateName: string;
+    isShared: boolean;
+    items: DrugTemplateItem[];
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface PrescriptionTemplateItem {
+    id: string;
+    templateId: string;
+    drugId: string | null;
+    diagnosisText: string | null;
+    adviceText: string | null;
+    customBrand: string | null;
+    dose: string | null;
+    instruction: string | null;
+    mealTime: string | null;
+    duration: string | null;
+    sortOrder: number;
+    drug?: DrugSearchResult | null;
+}
+
+export interface PrescriptionTemplate {
+    id: string;
+    doctorId: string;
+    templateName: string;
+    isShared: boolean;
+    items: PrescriptionTemplateItem[];
+    createdAt: string;
+    updatedAt: string;
+}
+
+// ─── SaaS Plans (Phase 9 — Super Admin) ────────────────────────────────────────
+
+export interface PlanFeatures {
+    videoCall: boolean;
+    audioCall: boolean;
+    homeVisit: boolean;
+    reportReview: boolean;
+    customBranding: boolean;
+    apiAccess: boolean;
+    [key: string]: boolean; // passthrough for future flags
+}
+
+export interface SaasPlan {
+    id: string;
+    name: string;
+    tier: PlanTier;
+    monthlyPrice: number;
+    yearlyPrice: number;
+    maxDoctors: number;
+    maxPatients: number;
+    maxStorageGb: number;
+    maxAppointments: number; // -1 = unlimited
+    features: PlanFeatures;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+    _count?: { subscriptions: number };
+}
+
+// Plan snippet embedded in a subscription
+export interface SubscriptionPlanSnippet {
+    id: string;
+    name: string;
+    tier: PlanTier;
+    monthlyPrice: number;
+    yearlyPrice: number;
+    maxDoctors: number;
+    maxPatients: number;
+    maxAppointments: number;
+    maxStorageGb: number;
+    features: PlanFeatures;
+}
+
+export interface Subscription {
+    id: string;
+    userId: string;
+    status: SubscriptionStatus;
+    billingCycle: BillingCycle;
+    trialEndsAt: string | null;
+    startDate: string;
+    endDate: string;
+    autoRenew: boolean;
+    lastPaidAt: string | null;
+    nextBillingAt: string | null;
+    cancelledAt: string | null;
+    cancellationNote: string | null;
+    createdAt: string;
+    updatedAt: string;
+    user: { id: string; name: string; email: string | null; phone: string; role: Role };
+    plan: SubscriptionPlanSnippet;
+}
+
+// ─── Invoices ───────────────────────────────────────────────────────────────────
+
+export interface Invoice {
+    id: string;
+    subscriptionId: string;
+    amount: number;
+    currency: string;
+    status: PaymentStatus;
+    billingCycle: BillingCycle;
+    periodStart: string;
+    periodEnd: string;
+    method: PaymentMethod | null;
+    transactionId: string | null;
+    receiptNo: string | null;
+    issuedAt: string;
+    paidAt: string | null;
+    dueDate: string | null;
+    subscription?: { userId: string; planId: string };
+}
+
+export interface InvoiceListResponse {
+    invoices: Invoice[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+// ─── Audit Logs ─────────────────────────────────────────────────────────────────
+
+export interface AuditLog {
+    id: string;
+    userId: string;
+    action: AuditAction | string;
+    tableName: string;
+    recordId: string | null;
+    changes: Record<string, unknown> | null;
+    createdAt: string;
+    user?: { id: string; name: string; email: string | null };
+}
+
+export interface AuditLogListResponse {
+    logs: AuditLog[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+// ─── Clinic Admin (Phase 8) ─────────────────────────────────────────────────────
+
+export interface AdminUser {
+    id: string;
+    name: string;
+    email: string | null;
+    phone: string;
+    role: Role;
+    verified: boolean;
+    status: AccountStatus;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface AdminUserListResponse {
+    users: AdminUser[];
+    meta: ApiMeta;
+}
+
+// Assistant snippet returned by assign/list assistant endpoints
+export interface AssistantLink {
+    id: string;
+    name: string;
+    role: Role;
+    assistantId: string | null; // the doctor's user id this assistant is linked to
+}
+
+// ─── Referral Agents ────────────────────────────────────────────────────────────
+
+export interface ReferralAgent {
+    id: string;
+    name: string;
+    phone: string | null;
+    email: string | null;
+    organization: string | null;
+    agentType: ReferralAgentType;
+    commissionType: CommissionType;
+    commissionValue: number | null;
+    isActive: boolean;
+    notes: string | null;
+    createdAt: string;
+    updatedAt: string;
+    _count?: { referrals: number };
+}
+
+export interface ReferralAgentListResponse {
+    agents: ReferralAgent[];
+    meta: ApiMeta;
+}
+
+// ─── Referrals ──────────────────────────────────────────────────────────────────
+
+export interface Referral {
+    id: string;
+    agentId: string;
+    appointmentId: string;
+    commissionType: CommissionType;
+    commissionValue: number | null;
+    commissionEarned: number | null;
+    isPaid: boolean;
+    paidAt: string | null;
+    notes: string | null;
+    createdAt: string;
+    agent: {
+        id: string;
+        name: string;
+        phone: string | null;
+        agentType: ReferralAgentType;
+        commissionType: CommissionType;
+    };
+    appointment: {
+        id: string;
+        appointmentDate: string;
+        serviceType: ServiceType;
+        fee: number;
+        doctor: { id: string; name: string };
+        patient: { id: string; name: string };
+    };
+}
+
+export interface ReferralListResponse {
+    referrals: Referral[];
+    meta: ApiMeta & { unpaidCommission: number };
 }

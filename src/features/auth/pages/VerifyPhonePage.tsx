@@ -14,60 +14,49 @@ import {
     TextField,
     Typography,
 } from "@mui/material";
-import MarkEmailReadOutlinedIcon from "@mui/icons-material/MarkEmailReadOutlined";
+import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
 import { authApi } from "@/api/auth";
-import { verifyEmailSchema, type VerifyEmailInput } from "../schemas";
+import { verifyPhoneSchema, type VerifyPhoneInput } from "../schemas";
 import { useApiError } from "@/hooks/useApiError";
 import OtpInput from "@/components/OtpInput";
 import { palette } from "@/theme/tokens";
 
-export default function VerifyEmailPage() {
+export default function VerifyPhonePage() {
     const [params] = useSearchParams();
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
     const { notify } = useApiError();
-    const [resendEmail] = useState(params.get("email") ?? "");
+    const prefilledPhone = params.get("phone") ?? "";
     const [resendSent, setResendSent] = useState(false);
 
     const {
         register,
         control,
         handleSubmit,
+        getValues,
         formState: { errors },
-    } = useForm<VerifyEmailInput>({
-        resolver: zodResolver(verifyEmailSchema),
-        defaultValues: { email: params.get("email") ?? "", code: "" },
+    } = useForm<VerifyPhoneInput>({
+        resolver: zodResolver(verifyPhoneSchema),
+        defaultValues: { phone: prefilledPhone, code: "" },
     });
 
     const mutation = useMutation({
-        mutationFn: authApi.verifyEmail,
+        mutationFn: authApi.verifyPhone,
         onSuccess: () => {
-            enqueueSnackbar("Email verified — please sign in.", { variant: "success" });
+            enqueueSnackbar("Phone verified — please sign in.", { variant: "success" });
             navigate("/login", { replace: true });
         },
         onError: (err) => notify(err),
     });
 
-    // Re-use forgotPassword endpoint to resend a new OTP
+    // No dedicated resend-activation endpoint on the backend yet.
+    // forgot-password re-sends an OTP by SMS as a stop-gap.
+    // TODO: add POST /auth/resend-verification on the backend.
     const resendMutation = useMutation({
-        mutationFn: () =>
-            authApi.forgotPassword === undefined
-                ? Promise.reject()
-                : authApi.register === undefined
-                  ? Promise.reject()
-                  : // Call register just to trigger OTP → not right.
-                    // Actually re-sending activation OTP is done by calling
-                    // forgotPassword (which sends a reset code) — but for
-                    // account activation we need the same register flow.
-                    // The backend currently has no dedicated "resend activation"
-                    // endpoint, so we call forgotPassword as a workaround.
-                    // TODO: add POST /auth/resend-verification to the backend.
-                    authApi.forgotPassword({ email: resendEmail }),
+        mutationFn: () => authApi.forgotPassword({ identifier: getValues("phone") }),
         onSuccess: () => {
             setResendSent(true);
-            enqueueSnackbar("A new code has been sent — check your inbox.", {
-                variant: "success",
-            });
+            enqueueSnackbar("A new code has been sent by SMS.", { variant: "success" });
         },
         onError: (err) => notify(err, { variant: "warning" }),
     });
@@ -88,20 +77,20 @@ export default function VerifyEmailPage() {
                         color: "primary.main",
                     }}
                 >
-                    <MarkEmailReadOutlinedIcon fontSize="medium" />
+                    <SmsOutlinedIcon fontSize="medium" />
                 </Box>
                 <Stack spacing={0.5}>
                     <Typography variant="h3" component="h1">
-                        Check your email
+                        Verify your phone
                     </Typography>
                     <Typography color="text.secondary">
-                        We sent a 6-digit code to{" "}
-                        {params.get("email") ? (
+                        We sent a 6-digit code by SMS to{" "}
+                        {prefilledPhone ? (
                             <Box component="strong" sx={{ color: "text.primary" }}>
-                                {params.get("email")}
+                                {prefilledPhone}
                             </Box>
                         ) : (
-                            "your email address"
+                            "your phone number"
                         )}
                         . Enter it below to activate your account.
                     </Typography>
@@ -114,15 +103,16 @@ export default function VerifyEmailPage() {
                 onSubmit={handleSubmit((d) => mutation.mutate(d))}
                 noValidate
             >
-                {/* Show email field only if not pre-filled */}
-                {!params.get("email") && (
+                {/* Show phone field only if not pre-filled */}
+                {!prefilledPhone && (
                     <TextField
-                        label="Email"
-                        type="email"
-                        autoComplete="email"
-                        error={Boolean(errors.email)}
-                        helperText={errors.email?.message}
-                        {...register("email")}
+                        label="Phone"
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="+8801XXXXXXXXX"
+                        error={Boolean(errors.phone)}
+                        helperText={errors.phone?.message}
+                        {...register("phone")}
                     />
                 )}
 
@@ -157,7 +147,7 @@ export default function VerifyEmailPage() {
                     disabled={mutation.isPending}
                     sx={{ minHeight: 48 }}
                 >
-                    {mutation.isPending ? "Verifying…" : "Verify email"}
+                    {mutation.isPending ? "Verifying…" : "Verify phone"}
                 </Button>
             </Stack>
 
@@ -165,7 +155,7 @@ export default function VerifyEmailPage() {
             <Divider />
             <Stack spacing={1.5}>
                 <Typography variant="body2" color="text.secondary">
-                    Didn't receive the email? Check your spam folder, or request a new code.
+                    Didn't get the SMS? Wait a moment, or request a new code.
                 </Typography>
 
                 {!resendSent ? (
@@ -180,7 +170,7 @@ export default function VerifyEmailPage() {
                     </Button>
                 ) : (
                     <Typography variant="body2" color="success.main" fontWeight={600}>
-                        Code resent — check your inbox.
+                        Code resent — check your SMS.
                     </Typography>
                 )}
             </Stack>

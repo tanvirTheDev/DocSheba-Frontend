@@ -11,12 +11,14 @@ import {
 } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import LibraryBooksIcon from "@mui/icons-material/LibraryBooks";
 import { useSnackbar } from "notistack";
 import SectionWrapper from "../SectionWrapper";
 import DrugPicker from "../DrugPicker";
 import { useRxItemMutations } from "../../hooks/usePrescription";
 import { useApiError } from "@/hooks/useApiError";
 import type { PxRxItem } from "@/types/api";
+import InsertDrugTemplateDialog from "@/features/templates/components/InsertDrugTemplateDialog";
 
 interface Props { pxId: string; items: PxRxItem[]; readonly?: boolean; }
 
@@ -24,12 +26,13 @@ interface Form {
     drug: { drugId: string | null; customBrand: string | null; displayName: string };
     dose: string;
     instruction: string;
+    mealTime: string;
     duration: string;
 }
 
 const EMPTY_FORM = (): Form => ({
     drug: { drugId: null, customBrand: null, displayName: "" },
-    dose: "", instruction: "", duration: "",
+    dose: "", instruction: "", mealTime: "", duration: "",
 });
 
 export default function RxSection({ pxId, items, readonly }: Props) {
@@ -39,6 +42,7 @@ export default function RxSection({ pxId, items, readonly }: Props) {
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PxRxItem | null>(null);
     const [form, setForm] = useState<Form>(EMPTY_FORM);
+    const [templateOpen, setTemplateOpen] = useState(false);
 
     const openAdd = () => { setEditing(null); setForm(EMPTY_FORM()); setOpen(true); };
     const openEdit = (item: PxRxItem) => {
@@ -51,6 +55,7 @@ export default function RxSection({ pxId, items, readonly }: Props) {
             },
             dose: item.dose ?? "",
             instruction: item.instruction ?? "",
+            mealTime: item.mealTime ?? "",
             duration: item.duration ?? "",
         });
         setOpen(true);
@@ -64,6 +69,7 @@ export default function RxSection({ pxId, items, readonly }: Props) {
             itemNo: editing?.itemNo ?? items.length + 1,
             dose: form.dose || null,
             instruction: form.instruction || null,
+            mealTime: form.mealTime || null,
             duration: form.duration || null,
             sortOrder: editing?.sortOrder ?? items.length,
         };
@@ -81,6 +87,18 @@ export default function RxSection({ pxId, items, readonly }: Props) {
     return (
         <>
             <SectionWrapper title="Prescription (Rx)" count={items.length} onAdd={openAdd} addLabel="Add drug" readonly={readonly} defaultExpanded={items.length > 0}>
+                {!readonly && (
+                    <Box mb={1}>
+                        <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<LibraryBooksIcon />}
+                            onClick={() => setTemplateOpen(true)}
+                        >
+                            Insert from template
+                        </Button>
+                    </Box>
+                )}
                 {items.length === 0 ? (
                     <Typography variant="body2" color="text.secondary" py={1}>No drugs added.</Typography>
                 ) : (
@@ -91,7 +109,7 @@ export default function RxSection({ pxId, items, readonly }: Props) {
                                 <Box flexGrow={1}>
                                     <Typography variant="body2" fontWeight={600}>{drugName(item)}</Typography>
                                     <Typography variant="caption" color="text.secondary">
-                                        {[item.dose, item.instruction, item.duration].filter(Boolean).join(" · ")}
+                                        {[item.dose, item.instruction, item.mealTime, item.duration].filter(Boolean).join(" · ")}
                                     </Typography>
                                 </Box>
                                 {!readonly && (
@@ -122,7 +140,10 @@ export default function RxSection({ pxId, items, readonly }: Props) {
                             <TextField label="Dose" size="small" placeholder="e.g. 1+0+1" value={form.dose} onChange={(e) => setForm((f) => ({ ...f, dose: e.target.value }))} sx={{ flex: 1 }} />
                             <TextField label="Duration" size="small" placeholder="e.g. 7 days" value={form.duration} onChange={(e) => setForm((f) => ({ ...f, duration: e.target.value }))} sx={{ flex: 1 }} />
                         </Stack>
-                        <TextField label="Instruction" size="small" fullWidth placeholder="e.g. After meal" value={form.instruction} onChange={(e) => setForm((f) => ({ ...f, instruction: e.target.value }))} />
+                        <Stack direction="row" spacing={1}>
+                            <TextField label="Meal time" size="small" placeholder="e.g. After meal / খাবারের ৩০ মিনিট আগে" value={form.mealTime} onChange={(e) => setForm((f) => ({ ...f, mealTime: e.target.value }))} sx={{ flex: 1 }} />
+                            <TextField label="Instruction" size="small" placeholder="e.g. 1+0+1" value={form.instruction} onChange={(e) => setForm((f) => ({ ...f, instruction: e.target.value }))} sx={{ flex: 1 }} />
+                        </Stack>
                     </Stack>
                 </DialogContent>
                 <DialogActions>
@@ -132,6 +153,13 @@ export default function RxSection({ pxId, items, readonly }: Props) {
                     </Button>
                 </DialogActions>
             </Dialog>
+
+            <InsertDrugTemplateDialog
+                pxId={pxId}
+                existingCount={items.length}
+                open={templateOpen}
+                onClose={() => setTemplateOpen(false)}
+            />
         </>
     );
 }

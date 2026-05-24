@@ -33,7 +33,7 @@ export default function LoginPage() {
         setError,
     } = useForm<LoginInput>({
         resolver: zodResolver(loginSchema),
-        defaultValues: { email: "", password: "" },
+        defaultValues: { identifier: "", password: "" },
     });
 
     const mutation = useMutation({
@@ -92,13 +92,13 @@ export default function LoginPage() {
             })()}
 
             <TextField
-                label="Email"
-                type="email"
-                autoComplete="email"
+                label="Phone or email"
+                autoComplete="username"
                 autoFocus
-                error={Boolean(errors.email)}
-                helperText={errors.email?.message}
-                {...register("email")}
+                placeholder="+8801XXXXXXXXX or you@example.com"
+                error={Boolean(errors.identifier)}
+                helperText={errors.identifier?.message}
+                {...register("identifier")}
             />
             <TextField
                 label="Password"

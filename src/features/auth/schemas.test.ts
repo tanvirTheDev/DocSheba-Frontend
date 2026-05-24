@@ -1,7 +1,8 @@
 import {
     loginSchema,
     registerSchema,
-    verifyEmailSchema,
+    verifyPhoneSchema,
+    forgotPasswordSchema,
     resetPasswordSchema,
     changePasswordSchema,
 } from "./schemas";
@@ -9,21 +10,24 @@ import {
 // ─── loginSchema ──────────────────────────────────────────────────────────────
 
 describe("loginSchema", () => {
-    it("accepts valid credentials", () => {
-        expect(loginSchema.safeParse({ email: "doc@clinic.com", password: "secret" }).success).toBe(true);
+    it("accepts a phone identifier", () => {
+        expect(loginSchema.safeParse({ identifier: "+8801712345678", password: "secret" }).success).toBe(true);
     });
-    it("rejects invalid email", () => {
-        expect(loginSchema.safeParse({ email: "bad", password: "x" }).success).toBe(false);
+    it("accepts an email identifier", () => {
+        expect(loginSchema.safeParse({ identifier: "doc@clinic.com", password: "secret" }).success).toBe(true);
+    });
+    it("rejects an identifier that is neither phone nor email", () => {
+        expect(loginSchema.safeParse({ identifier: "bad", password: "x" }).success).toBe(false);
     });
     it("rejects empty password", () => {
-        expect(loginSchema.safeParse({ email: "doc@clinic.com", password: "" }).success).toBe(false);
+        expect(loginSchema.safeParse({ identifier: "doc@clinic.com", password: "" }).success).toBe(false);
     });
 });
 
 // ─── registerSchema ───────────────────────────────────────────────────────────
 
 describe("registerSchema — password rules (synced with backend)", () => {
-    const base = { name: "Jane Doe", email: "jane@test.com", phone: "" };
+    const base = { name: "Jane Doe", phone: "+8801712345678", email: "jane@test.com" };
 
     it("rejects password shorter than 8 chars", () => {
         expect(
@@ -59,37 +63,64 @@ describe("registerSchema — password rules (synced with backend)", () => {
     });
 });
 
-describe("registerSchema — phone validation", () => {
-    const base = { name: "Ali", email: "a@b.com", password: "StrongPass1", confirmPassword: "StrongPass1" };
-    it("accepts empty phone", () => {
-        expect(registerSchema.safeParse({ ...base, phone: "" }).success).toBe(true);
-    });
-    it("accepts valid BD phone with country code", () => {
+describe("registerSchema — phone (required) + email (optional)", () => {
+    const base = { name: "Ali", password: "StrongPass1", confirmPassword: "StrongPass1" };
+    it("accepts a valid BD phone without email", () => {
         expect(registerSchema.safeParse({ ...base, phone: "+8801712345678" }).success).toBe(true);
+    });
+    it("accepts an empty email string", () => {
+        expect(registerSchema.safeParse({ ...base, phone: "+8801712345678", email: "" }).success).toBe(true);
+    });
+    it("accepts phone without leading plus", () => {
+        expect(registerSchema.safeParse({ ...base, phone: "8801712345678" }).success).toBe(true);
+    });
+    it("rejects a missing phone", () => {
+        expect(registerSchema.safeParse({ ...base, email: "a@b.com" }).success).toBe(false);
     });
     it("rejects an invalid phone number", () => {
         expect(registerSchema.safeParse({ ...base, phone: "01234" }).success).toBe(false);
     });
+    it("rejects an invalid email when provided", () => {
+        expect(registerSchema.safeParse({ ...base, phone: "+8801712345678", email: "bad" }).success).toBe(false);
+    });
 });
 
-// ─── verifyEmailSchema ────────────────────────────────────────────────────────
+// ─── verifyPhoneSchema ────────────────────────────────────────────────────────
 
-describe("verifyEmailSchema — OTP must be 6 digits", () => {
-    it("rejects 4-digit codes (old behaviour)", () => {
-        expect(verifyEmailSchema.safeParse({ email: "a@b.com", code: "1234" }).success).toBe(false);
+describe("verifyPhoneSchema — OTP must be 6 digits", () => {
+    const phone = "+8801712345678";
+    it("rejects 4-digit codes", () => {
+        expect(verifyPhoneSchema.safeParse({ phone, code: "1234" }).success).toBe(false);
     });
     it("rejects non-numeric codes", () => {
-        expect(verifyEmailSchema.safeParse({ email: "a@b.com", code: "12345X" }).success).toBe(false);
+        expect(verifyPhoneSchema.safeParse({ phone, code: "12345X" }).success).toBe(false);
     });
-    it("accepts 6-digit numeric code", () => {
-        expect(verifyEmailSchema.safeParse({ email: "a@b.com", code: "123456" }).success).toBe(true);
+    it("rejects an invalid phone", () => {
+        expect(verifyPhoneSchema.safeParse({ phone: "0123", code: "123456" }).success).toBe(false);
+    });
+    it("accepts valid phone + 6-digit numeric code", () => {
+        expect(verifyPhoneSchema.safeParse({ phone, code: "123456" }).success).toBe(true);
+    });
+});
+
+// ─── forgotPasswordSchema ─────────────────────────────────────────────────────
+
+describe("forgotPasswordSchema", () => {
+    it("accepts a phone identifier", () => {
+        expect(forgotPasswordSchema.safeParse({ identifier: "+8801712345678" }).success).toBe(true);
+    });
+    it("accepts an email identifier", () => {
+        expect(forgotPasswordSchema.safeParse({ identifier: "a@b.com" }).success).toBe(true);
+    });
+    it("rejects garbage", () => {
+        expect(forgotPasswordSchema.safeParse({ identifier: "nope" }).success).toBe(false);
     });
 });
 
 // ─── resetPasswordSchema ──────────────────────────────────────────────────────
 
 describe("resetPasswordSchema", () => {
-    const base = { email: "a@b.com", code: "123456" };
+    const base = { identifier: "a@b.com", code: "123456" };
     it("rejects when passwords do not match", () => {
         const r = resetPasswordSchema.safeParse({
             ...base,

@@ -122,9 +122,21 @@ export const NAV_ITEMS: NavItem[] = [
         roles: ["ADMIN"],
     },
     {
+        path: "/clinic/referral-agents",
+        label: "Referral Agents",
+        icon: "Badge",
+        roles: ["ADMIN"],
+    },
+    {
         path: "/clinic/referrals",
         label: "Referrals",
         icon: "Share",
+        roles: ["ADMIN"],
+    },
+    {
+        path: "/clinic/drugs",
+        label: "Drug Catalogue",
+        icon: "Medication",
         roles: ["ADMIN"],
     },
     {
@@ -157,6 +169,12 @@ export const NAV_ITEMS: NavItem[] = [
         path: "/admin/invoices",
         label: "Invoices",
         icon: "Receipt",
+        roles: ["SUPER_ADMIN"],
+    },
+    {
+        path: "/admin/drugs",
+        label: "Drug Catalogue",
+        icon: "Medication",
         roles: ["SUPER_ADMIN"],
     },
     {

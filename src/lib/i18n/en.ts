@@ -55,7 +55,7 @@ export const t = {
         forgotPassword: "Forgot password?",
         resetPassword: "Reset password",
         changePassword: "Change password",
-        verifyEmail: "Verify email",
+        verifyPhone: "Verify phone",
         sessionExpired: "Your session has expired. Please sign in again.",
     },
 

@@ -185,9 +185,9 @@ export default function PrescriptionPreview({ prescription: px }: Props) {
                                             <Typography variant="caption" fontWeight={600}>
                                                 {idx + 1}. {drugName(item)}
                                             </Typography>
-                                            {(item.dose || item.instruction || item.duration) && (
+                                            {(item.dose || item.instruction || item.mealTime || item.duration) && (
                                                 <Typography variant="caption" color="text.secondary" display="block" sx={{ pl: 1.5 }}>
-                                                    {[item.dose, item.instruction, item.duration].filter(Boolean).join(" · ")}
+                                                    {[item.dose, item.instruction, item.mealTime, item.duration].filter(Boolean).join(" · ")}
                                                 </Typography>
                                             )}
                                         </Box>

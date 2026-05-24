@@ -12,8 +12,8 @@ import theme from "@/theme";
 const MOCK_USER: AuthUser = {
     id: "u1",
     name: "Dr. Test",
+    phone: "+8801712345678",
     email: "doc@test.com",
-    phone: null,
     role: "DOCTOR",
     verified: true,
     status: "ACTIVE",

@@ -25,7 +25,7 @@ describe("LoginPage", () => {
     it("renders heading, fields and submit", () => {
         renderPage();
         expect(screen.getByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
-        expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/phone or email/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
     });

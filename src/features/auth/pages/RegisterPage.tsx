@@ -39,7 +39,7 @@ const ROLE_CONFIG: Record<RoleTab, RoleConfig> = {
         icon: <LocalHospitalOutlinedIcon fontSize="small" />,
         heading: "Create a doctor account",
         subheading: "Manage your practice, write prescriptions, and accept appointments.",
-        notice: "After verifying your email, you'll be able to complete your doctor profile — specialty, qualifications, clinic details and services.",
+        notice: "After verifying your phone, you'll be able to complete your doctor profile — specialty, qualifications, clinic details and services.",
     },
 };
 
@@ -70,17 +70,17 @@ export default function RegisterPage() {
     };
 
     const mutation = useMutation({
-        mutationFn: ({ confirmPassword: _c, ...rest }: RegisterInput) =>
+        mutationFn: ({ confirmPassword: _c, email, ...rest }: RegisterInput) =>
             authApi.register({
                 ...rest,
-                phone: rest.phone || undefined,
+                email: email || undefined,
                 role: activeRole,
             }),
         onSuccess: (data) => {
-            enqueueSnackbar(`Account created — check your email for the verification code.`, {
+            enqueueSnackbar(`Account created — check your phone for the verification code.`, {
                 variant: "success",
             });
-            navigate(`/verify-email?email=${encodeURIComponent(data.email)}`);
+            navigate(`/verify-phone?phone=${encodeURIComponent(data.phone)}`);
         },
         onError: (err: ApiError) => {
             enqueueSnackbar(err.message || "Could not create account", { variant: "error" });
@@ -188,20 +188,21 @@ export default function RegisterPage() {
                             {...register("name")}
                         />
                         <TextField
-                            label="Email"
+                            label="Phone"
+                            type="tel"
+                            autoComplete="tel"
+                            placeholder="+8801XXXXXXXXX"
+                            error={Boolean(errors.phone)}
+                            helperText={errors.phone?.message ?? "We'll send a verification code by SMS."}
+                            {...register("phone")}
+                        />
+                        <TextField
+                            label="Email (optional)"
                             type="email"
                             autoComplete="email"
                             error={Boolean(errors.email)}
                             helperText={errors.email?.message}
                             {...register("email")}
-                        />
-                        <TextField
-                            label="Phone (optional)"
-                            type="tel"
-                            autoComplete="tel"
-                            error={Boolean(errors.phone)}
-                            helperText={errors.phone?.message}
-                            {...register("phone")}
                         />
                         <TextField
                             label="Password"

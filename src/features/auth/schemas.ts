@@ -2,17 +2,42 @@
  * Frontend Zod schemas — kept in sync with the backend counterparts at:
  *   ../DocSheba-backend/src/modules/auth/schema.ts
  *
+ * Auth is phone-first (Bangladeshi number is the primary identifier; email optional).
  * Rules that match backend exactly so we catch errors locally before a round-trip:
  *   - password: min 8, at least one uppercase, at least one digit
  *   - OTP code: exactly 6 numeric digits
- *   - phone: Bangladeshi format (+8801[3-9]XXXXXXXX) — optional / empty allowed
+ *   - phone: Bangladeshi format (+8801[3-9]XXXXXXXX) — required for register/verify
+ *   - login/forgot/reset accept a single `identifier` (phone OR email)
  */
 
 import { z } from "zod";
 
 // ─── Reusable field rules ─────────────────────────────────────────────────────
 
+const BD_PHONE_RE = /^\+?8801[3-9]\d{8}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const emailField = z.string().trim().email("Enter a valid email address.");
+
+/**
+ * Bangladeshi phone number — required (primary identifier).
+ */
+const phoneField = z
+    .string()
+    .trim()
+    .regex(BD_PHONE_RE, "Enter a valid Bangladeshi phone number (+8801XXXXXXXXX).");
+
+/**
+ * Identifier — phone OR email. Mirrors backend `identifierField`.
+ */
+const identifierField = z
+    .string()
+    .trim()
+    .min(1, "Phone or email is required.")
+    .refine(
+        (v) => BD_PHONE_RE.test(v) || EMAIL_RE.test(v),
+        "Enter a valid Bangladeshi phone number or email address.",
+    );
 
 /**
  * Matches the backend password rule exactly.
@@ -33,25 +58,10 @@ const otpField = z
     .length(6, "Code must be exactly 6 digits.")
     .regex(/^\d{6}$/, "Code must contain digits only.");
 
-/**
- * Bangladeshi phone number — optional on the frontend (same as backend).
- * Accepts empty string or a valid BD number (+8801X-XXXXXXXX).
- * We keep this looser than the backend to avoid frustrating UX (backend
- * re-validates on submit).
- */
-const phoneField = z
-    .string()
-    .trim()
-    .refine(
-        (v) => !v || /^\+?8801[3-9]\d{8}$/.test(v),
-        "Enter a valid Bangladeshi phone number (+8801XXXXXXXXX) or leave blank.",
-    )
-    .optional();
-
 // ─── Login ────────────────────────────────────────────────────────────────────
 
 export const loginSchema = z.object({
-    email: emailField,
+    identifier: identifierField,
     password: z.string().min(1, "Password is required."),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -61,8 +71,8 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const registerSchema = z
     .object({
         name: z.string().trim().min(2, "Name must be at least 2 characters.").max(100),
-        email: emailField,
         phone: phoneField,
+        email: emailField.optional().or(z.literal("")),
         password: passwordField,
         confirmPassword: z.string(),
     })
@@ -72,18 +82,18 @@ export const registerSchema = z
     });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-// ─── Verify email ─────────────────────────────────────────────────────────────
+// ─── Verify phone ─────────────────────────────────────────────────────────────
 
-export const verifyEmailSchema = z.object({
-    email: emailField,
+export const verifyPhoneSchema = z.object({
+    phone: phoneField,
     code: otpField,
 });
-export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+export type VerifyPhoneInput = z.infer<typeof verifyPhoneSchema>;
 
 // ─── Forgot password ──────────────────────────────────────────────────────────
 
 export const forgotPasswordSchema = z.object({
-    email: emailField,
+    identifier: identifierField,
 });
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
@@ -91,7 +101,7 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = z
     .object({
-        email: emailField,
+        identifier: identifierField,
         code: otpField,
         newPassword: passwordField,
         confirmPassword: z.string(),

@@ -4,7 +4,8 @@ import type { AuthUser } from "@/types/role";
 // ─── Payloads ─────────────────────────────────────────────────────────────────
 
 export interface LoginPayload {
-    email: string;
+    /** Phone or email */
+    identifier: string;
     password: string;
 }
 
@@ -16,23 +17,25 @@ export interface LoginResponse {
 
 export interface RegisterPayload {
     name: string;
-    email: string;
-    phone?: string;
+    phone: string; // required — primary identifier
+    email?: string; // optional — secondary identifier
     password: string;
     role: "PATIENT" | "DOCTOR";
 }
 
-export interface VerifyEmailPayload {
-    email: string;
+export interface VerifyPhonePayload {
+    phone: string;
     code: string;
 }
 
 export interface ForgotPasswordPayload {
-    email: string;
+    /** Phone or email */
+    identifier: string;
 }
 
 export interface ResetPasswordPayload {
-    email: string;
+    /** Phone or email */
+    identifier: string;
     code: string;
     newPassword: string;
 }
@@ -49,15 +52,15 @@ export const authApi = {
     login: (payload: LoginPayload) =>
         unwrap<LoginResponse>(api.post("/auth/login", payload)),
 
-    /** POST /auth/register → { id, name, email, role } */
+    /** POST /auth/register → { id, name, phone, email, role } */
     register: (payload: RegisterPayload) =>
-        unwrap<{ id: string; name: string; email: string; role: string }>(
+        unwrap<{ id: string; name: string; phone: string; email: string | null; role: string }>(
             api.post("/auth/register", payload),
         ),
 
-    /** POST /auth/verify-email → { message } */
-    verifyEmail: (payload: VerifyEmailPayload) =>
-        unwrap<{ message: string }>(api.post("/auth/verify-email", payload)),
+    /** POST /auth/verify-phone → { message } */
+    verifyPhone: (payload: VerifyPhonePayload) =>
+        unwrap<{ message: string }>(api.post("/auth/verify-phone", payload)),
 
     /** POST /auth/forgot-password → { message } */
     forgotPassword: (payload: ForgotPasswordPayload) =>

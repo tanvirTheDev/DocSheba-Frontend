@@ -6,8 +6,7 @@ import LoginPage from "@/features/auth/pages/LoginPage";
 import RegisterPage from "@/features/auth/pages/RegisterPage";
 import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
-import VerifyEmailPage from "@/features/auth/pages/VerifyEmailPage";
-import DashboardPlaceholder from "@/pages/DashboardPlaceholder";
+import VerifyPhonePage from "@/features/auth/pages/VerifyPhonePage";
 import AccountSettingsPage from "@/pages/AccountSettingsPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import RootRedirect from "@/pages/RootRedirect";
@@ -25,6 +24,30 @@ const DoctorPrescriptionsPage = lazy(() =>
 const PrescriptionPrintPage = lazy(() =>
     import("@/features/prescription/pages/PrescriptionPrintPage"),
 );
+
+// Phase 7 — Templates & Drug Catalogue (lazy-loaded)
+const TemplatesPage = lazy(() =>
+    import("@/features/templates/pages/TemplatesPage"),
+);
+const DrugCataloguePage = lazy(() =>
+    import("@/features/drug-catalogue/pages/DrugCataloguePage"),
+);
+
+// Phase 9 — Super Admin (lazy-loaded)
+const AdminDashboard = lazy(() => import("@/features/admin/pages/AdminDashboard"));
+const PlansPage = lazy(() => import("@/features/admin/pages/PlansPage"));
+const TenantsPage = lazy(() => import("@/features/admin/pages/TenantsPage"));
+const InvoicesPage = lazy(() => import("@/features/admin/pages/InvoicesPage"));
+const AuditLogsPage = lazy(() => import("@/features/admin/pages/AuditLogsPage"));
+
+// Phase 8 — Clinic Admin (lazy-loaded)
+const ClinicDashboard = lazy(() => import("@/features/clinic/pages/ClinicDashboard"));
+const StaffPage = lazy(() => import("@/features/clinic/pages/StaffPage"));
+const ClinicPatientsPage = lazy(() => import("@/features/clinic/pages/PatientsPage"));
+const ClinicAppointmentsPage = lazy(() => import("@/features/clinic/pages/ClinicAppointmentsPage"));
+const ReferralAgentsPage = lazy(() => import("@/features/clinic/pages/ReferralAgentsPage"));
+const ReferralsLedgerPage = lazy(() => import("@/features/clinic/pages/ReferralsLedgerPage"));
+const ClinicReportsPage = lazy(() => import("@/features/clinic/pages/ClinicReportsPage"));
 
 // Phase 5 — Doctor dashboard (lazy-loaded)
 const DoctorDashboard = lazy(() => import("@/pages/dashboard/DoctorDashboard"));
@@ -84,7 +107,7 @@ export const router = createBrowserRouter([
             { path: "/register", element: <RegisterPage /> },
             { path: "/forgot-password", element: <ForgotPasswordPage /> },
             { path: "/reset-password", element: <ResetPasswordPage /> },
-            { path: "/verify-email", element: <VerifyEmailPage /> },
+            { path: "/verify-phone", element: <VerifyPhonePage /> },
         ],
     },
 
@@ -175,6 +198,15 @@ export const router = createBrowserRouter([
                             </Suspense>
                         ),
                     },
+                    // Phase 7 — Templates
+                    {
+                        path: "/dashboard/templates",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <TemplatesPage />
+                            </Suspense>
+                        ),
+                    },
                 ],
             },
 
@@ -233,9 +265,89 @@ export const router = createBrowserRouter([
                 ],
             },
 
-            // ── Phase 1 placeholders — replaced by real pages in phases 8–9 ──
-            { path: "/clinic", element: <DashboardPlaceholder /> },
-            { path: "/admin", element: <DashboardPlaceholder /> },
+            // ── Phase 8 — Clinic Admin ─────────────────────────────────────
+            {
+                element: <RequireAuth roles={["ADMIN", "SUPER_ADMIN"]} />,
+                children: [
+                    { path: "/clinic", element: <Suspense fallback={loader}><ClinicDashboard /></Suspense> },
+                    { path: "/clinic/staff", element: <Suspense fallback={loader}><StaffPage /></Suspense> },
+                    { path: "/clinic/patients", element: <Suspense fallback={loader}><ClinicPatientsPage /></Suspense> },
+                    { path: "/clinic/appointments", element: <Suspense fallback={loader}><ClinicAppointmentsPage /></Suspense> },
+                    { path: "/clinic/referral-agents", element: <Suspense fallback={loader}><ReferralAgentsPage /></Suspense> },
+                    { path: "/clinic/referrals", element: <Suspense fallback={loader}><ReferralsLedgerPage /></Suspense> },
+                    { path: "/clinic/reports", element: <Suspense fallback={loader}><ClinicReportsPage /></Suspense> },
+                ],
+            },
+
+            // ── Phase 7 — Drug Catalogue (ADMIN/SUPER_ADMIN) ───────────────
+            {
+                element: <RequireAuth roles={["ADMIN", "SUPER_ADMIN"]} />,
+                children: [
+                    {
+                        path: "/admin/drugs",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <DrugCataloguePage />
+                            </Suspense>
+                        ),
+                    },
+                    {
+                        path: "/clinic/drugs",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <DrugCataloguePage />
+                            </Suspense>
+                        ),
+                    },
+                ],
+            },
+
+            // ── Phase 9 — Super Admin control plane ────────────────────────
+            {
+                element: <RequireAuth roles={["SUPER_ADMIN", "ADMIN"]} />,
+                children: [
+                    {
+                        path: "/admin",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <AdminDashboard />
+                            </Suspense>
+                        ),
+                    },
+                    {
+                        path: "/admin/plans",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <PlansPage />
+                            </Suspense>
+                        ),
+                    },
+                    {
+                        path: "/admin/tenants",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <TenantsPage />
+                            </Suspense>
+                        ),
+                    },
+                    {
+                        path: "/admin/invoices",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <InvoicesPage />
+                            </Suspense>
+                        ),
+                    },
+                    {
+                        path: "/admin/audit-logs",
+                        element: (
+                            <Suspense fallback={loader}>
+                                <AuditLogsPage />
+                            </Suspense>
+                        ),
+                    },
+                ],
+            },
 
             // ── Phase 2 — Account settings (all roles) ─────────────────────
             { path: "/account", element: <AccountSettingsPage /> },

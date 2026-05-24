@@ -28,11 +28,11 @@ export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 export interface AuthUser {
     id: string;
     name: string;
-    email: string;
-    phone: string | null;
+    phone: string; // primary identifier — always present
+    email: string | null; // optional secondary identifier
     role: Role;
     verified: boolean;
     status: AccountStatus;
-    assistantId: string | null;
+    assistantId?: string | null;
     createdAt?: string; // ISO string — present in /me, optional elsewhere
 }

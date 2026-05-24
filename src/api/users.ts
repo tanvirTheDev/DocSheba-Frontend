@@ -5,35 +5,27 @@
  * so any authenticated user can list users (used for patient doctor-picker).
  */
 
-import { api } from "@/api/client";
-import type { ApiMeta } from "@/types/api";
-import type { Role } from "@/types/role";
+import { api, unwrap } from "@/api/client";
+import type { ApiMeta, AdminUser, AdminUserListResponse, AssistantLink } from "@/types/api";
+import type { Role, AccountStatus } from "@/types/role";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export interface UserListItem {
-    id: string;
-    name: string;
-    email: string;
-    phone: string | null;
-    role: Role;
-    verified: boolean;
-    status: string;
-    createdAt: string;
-    updatedAt: string;
-}
-
-export interface UserListResponse {
-    users: UserListItem[];
-    meta: ApiMeta;
-}
+// Backend userSelect matches AdminUser exactly — alias for back-compat.
+export type UserListItem = AdminUser;
+export type UserListResponse = AdminUserListResponse;
 
 export interface ListUsersParams {
     page?: number;
     limit?: number;
     role?: Role;
-    status?: string;
+    status?: AccountStatus;
     search?: string;
+}
+
+export interface UpdateUserPayload {
+    name?: string;
+    phone?: string;
 }
 
 // ─── Client ───────────────────────────────────────────────────────────────────
@@ -55,4 +47,33 @@ export const usersApi = {
             meta: res.data.meta,
         };
     },
+
+    /** GET /users/:id */
+    getById: (id: string) => unwrap<AdminUser>(api.get(`/users/${id}`)),
+
+    /** PATCH /users/:id — name/phone */
+    update: (id: string, data: UpdateUserPayload) =>
+        unwrap<AdminUser>(api.patch(`/users/${id}`, data)),
+
+    /** PATCH /users/:id/status */
+    changeStatus: (id: string, status: AccountStatus) =>
+        unwrap<AdminUser>(api.patch(`/users/${id}/status`, { status })),
+
+    /** DELETE /users/:id — soft deactivate (status → INACTIVE) */
+    deactivate: (id: string) => api.delete(`/users/${id}`),
+
+    // ── Doctor ↔ Assistant ──────────────────────────────────────────────────
+    /** GET /users/doctors/:doctorId/assistants */
+    listAssistants: (doctorId: string) =>
+        unwrap<AssistantLink[]>(api.get(`/users/doctors/${doctorId}/assistants`)),
+
+    /** POST /users/doctors/:doctorId/assistants — link assistant user */
+    assignAssistant: (doctorId: string, assistantId: string) =>
+        unwrap<AssistantLink>(
+            api.post(`/users/doctors/${doctorId}/assistants`, { assistantId }),
+        ),
+
+    /** DELETE /users/doctors/:doctorId/assistants/:assistantId */
+    removeAssistant: (doctorId: string, assistantId: string) =>
+        api.delete(`/users/doctors/${doctorId}/assistants/${assistantId}`),
 };

@@ -25,7 +25,7 @@ export default function ResetPasswordPage() {
     } = useForm<ResetPasswordInput>({
         resolver: zodResolver(resetPasswordSchema),
         defaultValues: {
-            email: params.get("email") ?? "",
+            identifier: params.get("identifier") ?? "",
             code: "",
             newPassword: "",
             confirmPassword: "",
@@ -69,12 +69,12 @@ export default function ResetPasswordPage() {
                     </Typography>
                     <Typography color="text.secondary">
                         Enter the 6-digit code we sent to{" "}
-                        {params.get("email") ? (
+                        {params.get("identifier") ? (
                             <Box component="strong" sx={{ color: "text.primary" }}>
-                                {params.get("email")}
+                                {params.get("identifier")}
                             </Box>
                         ) : (
-                            "your email"
+                            "your phone or email"
                         )}{" "}
                         and choose a new password.
                     </Typography>
@@ -87,15 +87,15 @@ export default function ResetPasswordPage() {
                 onSubmit={handleSubmit((d) => mutation.mutate(d))}
                 noValidate
             >
-                {/* Only show email field if not pre-filled from URL */}
-                {!params.get("email") && (
+                {/* Only show identifier field if not pre-filled from URL */}
+                {!params.get("identifier") && (
                     <TextField
-                        label="Email"
-                        type="email"
-                        autoComplete="email"
-                        error={Boolean(errors.email)}
-                        helperText={errors.email?.message}
-                        {...register("email")}
+                        label="Phone or email"
+                        autoComplete="username"
+                        placeholder="+8801XXXXXXXXX or you@example.com"
+                        error={Boolean(errors.identifier)}
+                        helperText={errors.identifier?.message}
+                        {...register("identifier")}
                     />
                 )}
 

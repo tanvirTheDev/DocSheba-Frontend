@@ -22,18 +22,18 @@ export default function ForgotPasswordPage() {
         formState: { errors },
     } = useForm<ForgotPasswordInput>({
         resolver: zodResolver(forgotPasswordSchema),
-        defaultValues: { email: "" },
+        defaultValues: { identifier: "" },
     });
 
     const mutation = useMutation({
         mutationFn: authApi.forgotPassword,
         onSuccess: () => {
             enqueueSnackbar(
-                "If an account exists for this email, a reset code has been sent.",
+                "If an account exists, a reset code has been sent.",
                 { variant: "success" },
             );
             navigate(
-                `/reset-password?email=${encodeURIComponent(getValues("email"))}`,
+                `/reset-password?identifier=${encodeURIComponent(getValues("identifier"))}`,
             );
         },
         onError: (err) => notify(err),
@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
                         Forgot your password?
                     </Typography>
                     <Typography color="text.secondary">
-                        Enter your email and we'll send a 6-digit reset code.
+                        Enter your phone or email and we'll send a 6-digit reset code.
                     </Typography>
                 </Stack>
             </Stack>
@@ -74,13 +74,13 @@ export default function ForgotPasswordPage() {
                 noValidate
             >
                 <TextField
-                    label="Email"
-                    type="email"
-                    autoComplete="email"
+                    label="Phone or email"
+                    autoComplete="username"
                     autoFocus
-                    error={Boolean(errors.email)}
-                    helperText={errors.email?.message}
-                    {...register("email")}
+                    placeholder="+8801XXXXXXXXX or you@example.com"
+                    error={Boolean(errors.identifier)}
+                    helperText={errors.identifier?.message}
+                    {...register("identifier")}
                 />
 
                 <Button

@@ -91,3 +91,6 @@ export type ReferralAgentType = (typeof ReferralAgentType)[number];
 
 export const CommissionType = ["FLAT", "PERCENTAGE", "NONE"] as const;
 export type CommissionType = (typeof CommissionType)[number];
+
+export const AuditAction = ["CREATE", "UPDATE", "DELETE", "LOGIN", "PRINT"] as const;
+export type AuditAction = (typeof AuditAction)[number];
