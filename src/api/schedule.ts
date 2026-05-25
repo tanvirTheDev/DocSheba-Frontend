@@ -1,13 +1,12 @@
 /**
  * Schedule API client.
  *
- * Endpoints (all under /api/v1, prefixed by /doctors because doctorRoutes
- * is mounted at /doctors in the main router):
- *   GET    /doctors/doctor/schedule                    — own schedule (DOCTOR auth)
- *   PUT    /doctors/doctor/schedule                    — upsert days  (DOCTOR auth)
- *   DELETE /doctors/doctor/schedule/hours/:hourId      — remove a day block (DOCTOR auth)
- *   DELETE /doctors/doctor/schedule/slots/:slotId      — remove one slot (DOCTOR auth)
- *   GET    /doctors/doctors/:doctorId/schedule         — public view (no auth)
+ * Backend mounts both public + authed handlers on /doctors/:doctorId/schedule.
+ * The authed GET/PUT/DELETE key off :doctorId (the doctor's userId) and the
+ * public GET shadows the authed one, so we always pass the real userId.
+ *   GET/PUT /doctors/:userId/schedule
+ *   DELETE  /doctors/:userId/schedule/hours/:hourId
+ *   DELETE  /doctors/:userId/schedule/slots/:slotId
  */
 
 import { api, unwrap } from "@/api/client";
@@ -36,23 +35,23 @@ export interface UpsertSchedulePayload {
 // ─── Client ────────────────────────────────────────────────────────────────────
 
 export const scheduleApi = {
-    /** GET /doctors/doctor/schedule — DOCTOR auth required */
-    getMySchedule: () =>
-        unwrap<ConsultationHour[]>(api.get("/doctors/doctor/schedule")),
+    /** GET /doctors/:userId/schedule — own schedule */
+    getMySchedule: (userId: string) =>
+        unwrap<ConsultationHour[]>(api.get(`/doctors/${userId}/schedule`)),
 
-    /** GET /doctors/doctors/:doctorId/schedule — public, no auth */
+    /** GET /doctors/:doctorId/schedule — public view */
     getPublicSchedule: (doctorId: string) =>
-        unwrap<ConsultationHour[]>(api.get(`/doctors/doctors/${doctorId}/schedule`)),
+        unwrap<ConsultationHour[]>(api.get(`/doctors/${doctorId}/schedule`)),
 
-    /** PUT /doctors/doctor/schedule — replaces submitted days */
-    upsertSchedule: (payload: UpsertSchedulePayload) =>
-        unwrap<ConsultationHour[]>(api.put("/doctors/doctor/schedule", payload)),
+    /** PUT /doctors/:userId/schedule — replaces submitted days */
+    upsertSchedule: (userId: string, payload: UpsertSchedulePayload) =>
+        unwrap<ConsultationHour[]>(api.put(`/doctors/${userId}/schedule`, payload)),
 
-    /** DELETE /doctors/doctor/schedule/hours/:hourId — removes a day + cascades slots */
-    deleteHour: (hourId: string) =>
-        api.delete(`/doctors/doctor/schedule/hours/${hourId}`),
+    /** DELETE /doctors/:userId/schedule/hours/:hourId — removes a day + cascades slots */
+    deleteHour: (userId: string, hourId: string) =>
+        api.delete(`/doctors/${userId}/schedule/hours/${hourId}`),
 
-    /** DELETE /doctors/doctor/schedule/slots/:slotId — removes a single slot */
-    deleteSlot: (slotId: string) =>
-        api.delete(`/doctors/doctor/schedule/slots/${slotId}`),
+    /** DELETE /doctors/:userId/schedule/slots/:slotId — removes a single slot */
+    deleteSlot: (userId: string, slotId: string) =>
+        api.delete(`/doctors/${userId}/schedule/slots/${slotId}`),
 };

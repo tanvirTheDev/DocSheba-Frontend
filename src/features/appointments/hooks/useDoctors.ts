@@ -3,13 +3,13 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { usersApi } from "@/api/users";
+import { doctorsApi } from "@/api/doctors";
 
 export function useDoctors() {
     return useQuery({
         queryKey: ["doctors", "active"],
-        queryFn: () =>
-            usersApi.list({ role: "DOCTOR", status: "ACTIVE", limit: 100 }),
+        // Public directory — patients cannot hit the admin-only GET /users.
+        queryFn: async () => ({ users: await doctorsApi.listDoctorsPublic() }),
         staleTime: 300_000, // 5 min — doctor list rarely changes mid-session
     });
 }

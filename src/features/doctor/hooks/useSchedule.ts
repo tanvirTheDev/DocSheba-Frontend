@@ -1,9 +1,11 @@
 /**
  * TanStack Query hooks for doctor schedule management.
+ * Backend schedule routes are keyed by the doctor's userId in the URL.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { scheduleApi, type UpsertSchedulePayload } from "@/api/schedule";
+import { useAuthStore } from "@/auth/store";
 
 export const MY_SCHEDULE_KEY = ["schedule", "mine"] as const;
 export const publicScheduleKey = (doctorId: string) =>
@@ -12,9 +14,11 @@ export const publicScheduleKey = (doctorId: string) =>
 // ─── Doctor's own schedule ─────────────────────────────────────────────────────
 
 export function useMySchedule() {
+    const userId = useAuthStore((s) => s.user?.id);
     return useQuery({
-        queryKey: MY_SCHEDULE_KEY,
-        queryFn: scheduleApi.getMySchedule,
+        queryKey: [...MY_SCHEDULE_KEY, userId],
+        queryFn: () => scheduleApi.getMySchedule(userId!),
+        enabled: !!userId,
         staleTime: 60_000,
     });
 }
@@ -34,9 +38,10 @@ export function usePublicSchedule(doctorId: string) {
 
 export function useUpsertSchedule() {
     const qc = useQueryClient();
+    const userId = useAuthStore((s) => s.user?.id);
     return useMutation({
         mutationFn: (payload: UpsertSchedulePayload) =>
-            scheduleApi.upsertSchedule(payload),
+            scheduleApi.upsertSchedule(userId!, payload),
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: MY_SCHEDULE_KEY });
         },
@@ -47,8 +52,22 @@ export function useUpsertSchedule() {
 
 export function useDeleteHour() {
     const qc = useQueryClient();
+    const userId = useAuthStore((s) => s.user?.id);
     return useMutation({
-        mutationFn: (hourId: string) => scheduleApi.deleteHour(hourId),
+        mutationFn: (hourId: string) => scheduleApi.deleteHour(userId!, hourId),
+        onSuccess: () => {
+            void qc.invalidateQueries({ queryKey: MY_SCHEDULE_KEY });
+        },
+    });
+}
+
+// ─── Delete a single slot ──────────────────────────────────────────────────────
+
+export function useDeleteSlot() {
+    const qc = useQueryClient();
+    const userId = useAuthStore((s) => s.user?.id);
+    return useMutation({
+        mutationFn: (slotId: string) => scheduleApi.deleteSlot(userId!, slotId),
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: MY_SCHEDULE_KEY });
         },

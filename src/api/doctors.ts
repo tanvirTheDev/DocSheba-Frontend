@@ -12,8 +12,22 @@
  */
 
 import { api, unwrap } from "@/api/client";
-import type { DoctorProfile, DoctorService } from "@/types/api";
+import type { DoctorProfile, DoctorService, AdminUser } from "@/types/api";
 import type { ServiceType } from "@/types/enums";
+
+/** Doctor directory item — user fields + a public profile summary. */
+export interface DoctorDirectoryItem extends AdminUser {
+    doctorProfile: {
+        specialties: string[];
+        qualifications: string | null;
+        bio: string | null;
+        clinicName: string | null;
+        clinicAddress: string | null;
+        profileImageUrl: string | null;
+        experienceYears: number | null;
+        isAvailable: boolean;
+    } | null;
+}
 
 // ─── Payload types ────────────────────────────────────────────────────────────
 
@@ -73,31 +87,36 @@ export const doctorsApi = {
         unwrap<DoctorProfile>(api.patch("/doctors/doctor/profile", data)),
 
     // ── Services — doctor's own management (authenticated) ────────────────────
+    // Backend mounts both public + authed handlers on /doctors/:doctorId/services.
+    // The authed POST/PATCH/DELETE check the :doctorId (the doctor's userId)
+    // against the token, so we must pass the real userId — not a literal.
 
-    /** GET /doctors/doctor/services  — returns all services including inactive */
-    listMyServices: () =>
-        unwrap<DoctorService[]>(api.get("/doctors/doctor/services")),
+    /** GET /doctors/:userId/services  — all services incl. inactive */
+    listMyServices: (userId: string) =>
+        unwrap<DoctorService[]>(api.get(`/doctors/${userId}/services`)),
 
-    /** POST /doctors/doctor/services */
-    createService: (data: CreateDoctorServicePayload) =>
-        unwrap<DoctorService>(api.post("/doctors/doctor/services", data)),
+    /** POST /doctors/:userId/services */
+    createService: (userId: string, data: CreateDoctorServicePayload) =>
+        unwrap<DoctorService>(api.post(`/doctors/${userId}/services`, data)),
 
     /**
-     * PATCH /doctors/doctor/services/:serviceType
+     * PATCH /doctors/:userId/services/:serviceType
      * Backend uses serviceType (e.g. "VIDEO_CALL") as the natural key.
      */
-    updateService: (serviceType: string, data: UpdateDoctorServicePayload) =>
-        unwrap<DoctorService>(api.patch(`/doctors/doctor/services/${serviceType}`, data)),
+    updateService: (userId: string, serviceType: string, data: UpdateDoctorServicePayload) =>
+        unwrap<DoctorService>(api.patch(`/doctors/${userId}/services/${serviceType}`, data)),
 
-    /**
-     * DELETE /doctors/doctor/services/:serviceType
-     */
-    deleteService: (serviceType: string) =>
-        api.delete(`/doctors/doctor/services/${serviceType}`),
+    /** DELETE /doctors/:userId/services/:serviceType */
+    deleteService: (userId: string, serviceType: string) =>
+        api.delete(`/doctors/${userId}/services/${serviceType}`),
 
-    // ── Services — public read (patient booking) ──────────────────────────────
+    // ── Public read (patient booking) ─────────────────────────────────────────
 
-    /** GET /doctors/doctors/:doctorId/services  — public, active services only */
+    /** GET /doctors  — public directory of active doctors */
+    listDoctorsPublic: () =>
+        unwrap<DoctorDirectoryItem[]>(api.get("/doctors")),
+
+    /** GET /doctors/:doctorId/services  — public view */
     listServicesPublic: (doctorId: string) =>
-        unwrap<DoctorService[]>(api.get(`/doctors/doctors/${doctorId}/services`)),
+        unwrap<DoctorService[]>(api.get(`/doctors/${doctorId}/services`)),
 };
